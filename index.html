@@ -4088,13 +4088,13 @@ function renderShichu(){
   const gg = calcGuardianGod(d);
   const guardianHtml = `
     <div class="section-title">守護神法 — 命式のバランス</div>
-    <div style="font-size:15px; color:var(--muted); margin-bottom:12px; line-height:1.7;">日主（あなた自身）の力が強いか弱いかを数値で判定し、バランスを取るための「守護神」（開運の五行）を特定します。</div>
+    <div style="font-size:15px; color:var(--muted); margin-bottom:12px; line-height:1.7;">日主（あなた自身）の力が強いか弱いかを、月令（生まれ月の力）を最も重く見て判定し、バランスを取るための「守護神」（開運の五行）を特定します。助ける力が半分以上なら身強、35%未満なら身弱、その間が中和。月令も通根も無いときは身弱とします。</div>
     <div class="card hi" style="margin-bottom:12px;">
       <h3 style="margin-bottom:8px;">日主の強弱：${gg.strength}</h3>
       <div style="font-size:15px; line-height:1.8; margin-bottom:10px;">${gg.strengthDesc}</div>
-      <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">支援力 ${gg.supportPoints.toFixed(1)} / 全体 ${gg.totalPoints.toFixed(1)}（${(gg.ratio*100).toFixed(0)}%）${gg.hasMonthSupport ? " ＋月令あり" : ""}</div>
+      <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">助ける力 ${(gg.ratio*100).toFixed(0)}%／月令${gg.hasMonthSupport ? "あり（生まれ月が日主を助ける）" : "なし"}／通根${gg.roots ? gg.roots + "箇所" : "なし"}${d.hourKnown ? "" : "（時柱を除いた仮の判定）"}</div>
       <div style="background:#e8e4dc; border-radius:4px; height:10px; margin-bottom:12px;">
-        <div style="background:${gg.ratio>=0.55?'#c9933a':gg.ratio>=0.4?'#4a8c50':'#5090c0'}; height:100%; border-radius:4px; width:${(gg.ratio*100).toFixed(0)}%;"></div>
+        <div style="background:${gg.strength==='身強'?'#c9933a':gg.strength==='中和'?'#4a8c50':'#5090c0'}; height:100%; border-radius:4px; width:${(gg.ratio*100).toFixed(0)}%;"></div>
       </div>
       ${gg.guardian ? `<div style="padding:10px 12px; background:#f0f8f0; border-radius:6px; margin-bottom:8px;">
         <strong style="color:#4a8c50;">守護神（開運の五行）：${gg.guardian}</strong><br>
@@ -4217,9 +4217,8 @@ function renderShichu(){
       <p><strong style="color:var(--gold)">本質</strong>: ${dayMasterTheme(dayStem).split("。")[0]}（日主${dayStem}＝${dayEl}）。
       <br><strong style="color:var(--gold)">バランス</strong>: ${max>=4 ? `${maxEl}が${max}と多め（${({"木":"考えすぎ注意","火":"焦り注意","土":"頑固注意","金":"批判的になりすぎ注意","水":"堂々巡り注意"})[maxEl]}）` : `比較的バランスが取れている`}。${min===0 ? `${minEl}がゼロ（意識的に補うと◎）` : `${minEl}が少なめ`}。
       <br><strong style="color:var(--gold)">日主の強さ</strong>: ${(() => {
-        // 結論は下の「守護神法」と同じ判定を使う。通根の数だけで別の結論を書くと「弱い」と「中和」が同じ人に並んでいた
-        const roots = d.pillars.filter(p => (ZOUKAN[p.branch]||[]).some(s => STEM_EL[STEMS.indexOf(s)] === dayEl)).length;
-        return `${gg.strength}（支える力が全体の${(gg.ratio*100).toFixed(0)}%・通根${roots ? roots + "箇所" : "なし"}）。${gg.strengthDesc}`;
+        // 結論は下の「守護神法」と同じ判定を使う
+        return `${gg.strength}（月令${gg.hasMonthSupport ? "あり" : "なし"}・通根${gg.roots ? gg.roots + "箇所" : "なし"}・助ける力${(gg.ratio*100).toFixed(0)}%）。${gg.strengthDesc}`;
       })()}
       ${!dayunDirKnown(d) ? `<br><strong style="color:var(--gold)">10年ごとの運</strong>: 性別を選ぶと出ます（大運の向きが性別で決まるため）。` : currentDu ? `<br><strong style="color:var(--gold)">今（${currentDu.startAge}〜${currentDu.endAge-1}歳）</strong>: ${dayunTheme(dayStem, currentDu.stem).split("。")[0]}。` : ""}</p>
       ${dayunDirKnown(d) && (prevDu || currentDu || nextDu) ? `
@@ -4546,23 +4545,18 @@ function calcGuardianGod(d) {
   const dayStem = d.day.stem;
   const dayEl = STEM_EL[STEMS.indexOf(dayStem)];
 
-  // 五行ポイント計算（天干1.0、蔵干は本気1.0/中気0.5/余気0.3）
+  // 五行ポイント計算。日主自身は数えず、周りの7字がどれだけ日主を助けるかを見る。
+  // 重みは柱の位置で変える：月支（月令）がいちばん重く、日主に近い字ほど重い。地支の重みは蔵干（本気1.0/中気0.5/余気0.3）に分ける
+  // 旧版は8字を同じ重みで足していて、月令を計算しても強弱に入れておらず、日主自身も「助ける力」に入れていた（2026-12-23）
   const elPoints = {木:0, 火:0, 土:0, 金:0, 水:0};
-
-  // 天干4つ
+  const POS = { 年柱: [8, 4], 月柱: [12, 40], 日柱: [0, 12], 時柱: [12, 12] };
+  let roots = 0;   // 通根：日主と同じ五行が蔵干にある地支の数
   d.pillars.forEach(p => {
-    const el = STEM_EL[STEMS.indexOf(p.stem)];
-    elPoints[el] += 1.0;
-  });
-
-  // 蔵干
-  d.pillars.forEach(p => {
-    const zk = ZOUKAN[p.branch] || [];
-    zk.forEach((s, i) => {
-      const el = STEM_EL[STEMS.indexOf(s)];
-      const weight = i === 0 ? 1.0 : i === 1 ? 0.5 : 0.3;
-      elPoints[el] += weight;
-    });
+    const [ws, wb] = POS[p.label] || [0, 0], zk = ZOUKAN[p.branch] || [], zw = [1.0, 0.5, 0.3];
+    elPoints[STEM_EL[STEMS.indexOf(p.stem)]] += ws;
+    const sum = zk.reduce((t, _, i) => t + zw[i], 0);
+    zk.forEach((s, i) => { elPoints[STEM_EL[STEMS.indexOf(s)]] += wb * zw[i] / sum; });
+    if (zk.some(s => STEM_EL[STEMS.indexOf(s)] === dayEl)) roots++;
   });
 
   // 月令判定（月支の蔵干本気が日主を生じるか）
@@ -4576,14 +4570,18 @@ function calcGuardianGod(d) {
   const supportEl = [dayEl, GEN_MAP[dayEl]];
   const supportPoints = supportEl.reduce((sum, el) => sum + elPoints[el], 0);
   const totalPoints = Object.values(elPoints).reduce((a,b) => a+b, 0);
-  const ratio = supportPoints / totalPoints;
+  const ratio = Math.round(supportPoints / totalPoints * 100) / 100;   // 画面に出す%と同じ値で判定する
 
   // 強弱判定
   let strength, strengthDesc;
-  if (ratio >= 0.55) {
+  // 根も月令も無い日主は、助ける五行が多くても受け止める土台が無いので身弱とする
+  if (!roots && !hasMonthSupport) {
+    strength = "身弱";
+    strengthDesc = "日主の力が弱め。周囲の影響を受けやすいが、環境に溶け込む適応力がある。";
+  } else if (ratio >= 0.5) {
     strength = "身強";
     strengthDesc = "日主の力が強い。自分の意志を貫く力がある反面、周囲と衝突しやすい。";
-  } else if (ratio >= 0.4) {
+  } else if (ratio >= 0.35) {
     strength = "中和";
     strengthDesc = "日主のバランスが取れている。柔軟に対応できる。";
   } else {
@@ -4620,7 +4618,7 @@ function calcGuardianGod(d) {
     enemyDesc = `${enemy}は日主を抑えるため忌神。${enemy}の年や大運ではプレッシャーが増す。`;
   }
 
-  return { elPoints, supportPoints, totalPoints, ratio, strength, strengthDesc, guardian, guardianDesc, enemy, enemyDesc, hasMonthSupport };
+  return { elPoints, supportPoints, totalPoints, ratio, strength, strengthDesc, guardian, guardianDesc, enemy, enemyDesc, hasMonthSupport, roots };
 }
 
 function dayMasterTheme(stem){
