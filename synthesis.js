@@ -1885,7 +1885,7 @@
       set("like", "中心星が" + c, VAL_TAGS, BY_CENTER.like[c]);
       const yb = ((year - 4) % 12 + 12) % 12;
       let nextT = null; for (let k = 0; k < 12; k++) { const b = ((yb + k) % 12); if (b === sm.k1 || b === sm.k2) { nextT = year + k; break; } }
-      out.life = { text: "<b>" + esc(sm.tenchuType.name) + "</b> → " + (nextT === year ? "今年は天中殺の年。新しく大きく始めるより、今あるものを整える年とされる。" : "次の天中殺は" + nextT + "年から2年間。その2年は、大きく始めるより整えることに向く。") };
+      out.life = { text: "<b>" + esc(sm.tenchuType.name) + "</b> → " + (nextT === year ? (yb === sm.k1 ? "今年と来年（" + year + "〜" + (year + 1) + "年）が天中殺の年。" : "今年は天中殺の2年目で、来年の立春に抜ける。") + "新しく大きく始めるより、今あるものを整える時期とされる。" : "次の天中殺は" + nextT + "年から2年間。その2年は、大きく始めるより整えることに向く。") };
       set("decide", "中心星が" + c, DEC_TAGS, BY_CENTER.decide[c]);
       set("money", "中心星が" + c, MONEY_TAGS, BY_CENTER.money[c]);
       set("love", "中心星が" + c, REL_TAGS, BY_CENTER.love[c]);
