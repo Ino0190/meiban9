@@ -755,6 +755,25 @@ a.rs-go:hover{color:#6a4e10}
   .rs-sq small{display:block;margin-left:0;white-space:nowrap}
 }
 
+/* 占術タブを短くする（見出しを押すと開く） */
+.rs-acc:not(.rs-reading)>[data-acc-off]{display:none !important}
+.rs-acc:not(.rs-reading)>.section-title,.rs-acc>.rs-acc-h{max-width:960px;margin:0 auto 8px;position:relative;padding:15px 18px 15px 38px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--gold);font-size:16px;font-weight:700;line-height:1.5;letter-spacing:.5px;text-align:left;cursor:pointer;display:block}
+.rs-acc>.section-title::before,.rs-acc>.rs-acc-h::before{content:"▸";position:absolute;left:18px;top:15px;width:auto;height:auto;margin:0;background:none;display:block;transform:none}
+.rs-acc>.section-title::after,.rs-acc>.rs-acc-h::after{display:none}
+.rs-acc>[aria-expanded="true"]::before{content:"▾"}
+.rs-acc>[aria-expanded="true"]{margin-bottom:14px !important}
+.rs-acc:not(.rs-reading) .rs-tabfolds .rs-more-title,.rs-acc:not(.rs-reading) .rs-qa-lead,.rs-acc:not(.rs-reading) .rs-qa-no{display:none}
+.rs-acc:not(.rs-reading) .rs-qa-empty .rs-qa-row,.rs-acc:not(.rs-reading) .rs-qa-empty .rs-small{display:none}
+.rs-acc .rs-tabfold{margin-bottom:8px}
+.rs-qa-one{font-size:16px;line-height:1.8;margin:6px 0 0}
+.rs-qa-one button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;padding:4px 6px;cursor:pointer}
+@media (max-width:768px){
+  .rs-acc .rs-qa{padding:14px}
+  .rs-acc .rs-qa-row{grid-template-columns:5.2em 1fr;gap:10px;padding:9px 0}
+  .rs-acc .rs-qa-k{font-size:14px;line-height:1.5}
+  .rs-acc .rs-qa-m{font-size:12px}
+  .rs-acc .rs-qa-v{font-size:15px;line-height:1.65}
+}
 /* 結果画面を短くする（まず答え、あとは畳む） */
 .rs-top3{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0}
 .rs-top3 li{font-size:15px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:3px 10px;background:var(--surface)}
@@ -1003,7 +1022,7 @@ a.rs-go:hover{color:#6a4e10}
 
 <script src="lunar-data.js?v=2"></script>
 <script src="type-judge.js?v=14"></script>
-<script src="synthesis.js?v=28"></script>
+<script src="synthesis.js?v=29"></script>
 <script>
 /* ============ 共通定数 ============ */
 // GAS WebApp URL（デプロイ後にここを書き換え）
@@ -2137,7 +2156,8 @@ function renderAll(){
   try { renderConsult(); } catch(e) { document.getElementById("tab10").innerHTML = `<div class="note">総合鑑定タブの描画でエラー: ${e.message}</div>`; }
   // 9つの占術タブの先頭に「総合鑑定の中でのこの占術」（どの軸にどちらで入れたか・根拠）を差し込む
   try { if (window.RSynth) RSynth.decorateTabs(currentData); } catch(e) { console.warn("占術タブの根拠表示エラー:", e); }
-  document.getElementById("btn-export").style.display = "block";
+  // 自分モードのコピーは総合鑑定の「AIへの相談文をコピー」に一本化。相性モードだけ入力欄の下にも出す
+  document.getElementById("btn-export").style.display = currentMode === "compat" && dataB ? "block" : "none";
   if (!window._quietRender) submitToSheet();
 
   // ヘッダーの高さに合わせてタブバーのstickyオフセットを設定
