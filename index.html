@@ -785,6 +785,7 @@ a.rs-go:hover{color:#6a4e10}
 .rs-ai-top p{font-size:14px;line-height:1.7;color:var(--muted);margin:8px 0 0}
 .rs-ai-top p button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;padding:6px;cursor:pointer}
 .rs-cats-summary{display:none !important}
+.rs-acc .compat-2col img{max-width:140px !important}
 .qe-compact .qe-note{display:none}
 .rs-hero .rs-share{white-space:nowrap;padding-left:8px;padding-right:8px;letter-spacing:0}
 .rs-hero .rs-actions{margin-top:14px}
@@ -897,10 +898,6 @@ a.rs-go:hover{color:#6a4e10}
 
     <button class="cast" onclick="cast()">占 う</button>
 
-    <button class="cast" id="btn-export" onclick="exportForAI()" style="background:none; border:1px solid var(--gold); color:var(--gold); margin-top:10px; display:none;">
-      AI に渡すスクリプトをコピー
-    </button>
-    <div id="export-msg" style="font-size:13px; color:#22c55e; margin-top:6px; display:none;">✓ クリップボードにコピーしました</div>
 
   </aside>
 
@@ -1022,7 +1019,7 @@ a.rs-go:hover{color:#6a4e10}
 
 <script src="lunar-data.js?v=2"></script>
 <script src="type-judge.js?v=14"></script>
-<script src="synthesis.js?v=31"></script>
+<script src="synthesis.js?v=32"></script>
 <script>
 /* ============ 共通定数 ============ */
 // GAS WebApp URL（デプロイ後にここを書き換え）
@@ -2156,8 +2153,6 @@ function renderAll(){
   try { renderConsult(); } catch(e) { document.getElementById("tab10").innerHTML = `<div class="note">総合鑑定タブの描画でエラー: ${e.message}</div>`; }
   // 9つの占術タブの先頭に「総合鑑定の中でのこの占術」（どの軸にどちらで入れたか・根拠）を差し込む
   try { if (window.RSynth) RSynth.decorateTabs(currentData); } catch(e) { console.warn("占術タブの根拠表示エラー:", e); }
-  // 自分モードのコピーは総合鑑定の「AIへの相談文をコピー」に一本化。相性モードだけ入力欄の下にも出す
-  document.getElementById("btn-export").style.display = currentMode === "compat" && dataB ? "block" : "none";
   if (!window._quietRender) submitToSheet();
 
   // ヘッダーの高さに合わせてタブバーのstickyオフセットを設定
@@ -3005,7 +3000,7 @@ function renderCompatTypeCard(d, db, smA, nuA) {
         // あなた
         '<div style="text-align:center; padding:16px; background:rgba(201,147,58,0.05); border:1px solid var(--border); border-radius:8px;">' +
           '<div style="font-size:12px; color:var(--muted); letter-spacing:2px; margin-bottom:6px;">あなた</div>' +
-          (imgA ? '<img src="'+imgA+'" loading="lazy" decoding="async" alt=""'+tjA.type.name+'" style="width:100%; max-width:180px; height:auto; border-radius:4px; margin-bottom:10px;">' : '') +
+          (imgA ? '<img src="'+imgA+'" loading="lazy" decoding="async" alt="'+tjA.type.name+'" style="width:100%; max-width:180px; height:auto; border-radius:4px; margin-bottom:10px;">' : '') +
           '<div style="font-size:20px; color:var(--gold); font-weight:900; margin-bottom:4px;">'+tjA.type.name+'</div>' +
           '<div style="font-size:13px; color:#6a6050; line-height:1.6; margin-bottom:8px;">'+tjA.type.desc+'</div>' +
           (hlA && hlA.tag ? '<div style="font-size:14px; color:var(--gold); font-weight:700; margin-bottom:4px;">'+hlA.tag+'</div><div style="font-size:13px; color:var(--text); line-height:1.6;">'+hlA.text+'</div>' : '') +
@@ -3015,7 +3010,7 @@ function renderCompatTypeCard(d, db, smA, nuA) {
         // お相手
         '<div style="text-align:center; padding:16px; background:rgba(201,147,58,0.05); border:1px solid var(--border); border-radius:8px;">' +
           '<div style="font-size:12px; color:var(--muted); letter-spacing:2px; margin-bottom:6px;">お相手</div>' +
-          (imgB ? '<img src="'+imgB+'" loading="lazy" decoding="async" alt=""'+tjB.type.name+'" style="width:100%; max-width:180px; height:auto; border-radius:4px; margin-bottom:10px;">' : '') +
+          (imgB ? '<img src="'+imgB+'" loading="lazy" decoding="async" alt="'+tjB.type.name+'" style="width:100%; max-width:180px; height:auto; border-radius:4px; margin-bottom:10px;">' : '') +
           '<div style="font-size:20px; color:var(--gold); font-weight:900; margin-bottom:4px;">'+tjB.type.name+'</div>' +
           '<div style="font-size:13px; color:#6a6050; line-height:1.6; margin-bottom:8px;">'+tjB.type.desc+'</div>' +
           (hlB && hlB.tag ? '<div style="font-size:14px; color:var(--gold); font-weight:700; margin-bottom:4px;">'+hlB.tag+'</div><div style="font-size:13px; color:var(--text); line-height:1.6;">'+hlB.text+'</div>' : '') +
@@ -3546,7 +3541,7 @@ function renderWest(){
       const sunDesc = {"牡羊座":"情熱的で行動が速い","牡牛座":"穏やかで五感が鋭い","双子座":"好奇心旺盛で話し上手","蟹座":"面倒見がよく家庭的","獅子座":"堂々として人を惹きつける","乙女座":"几帳面で気配り上手","天秤座":"バランス感覚に優れ社交的","蠍座":"洞察力が鋭く情が深い","射手座":"自由を愛し知的好奇心が強い","山羊座":"責任感が強く目標に向かって粘る","水瓶座":"独創的で常識にとらわれない","魚座":"共感力が高く想像力豊か"};
       const moonDesc = {"牡羊座":"せっかちで白黒はっきりしたい","牡牛座":"のんびりマイペース","双子座":"あれこれ考えて落ち着かない","蟹座":"家族や身近な人を大切にする","獅子座":"褒められると元気が出る","乙女座":"細かいことが気になる","天秤座":"人の目が気になりやすい","蠍座":"感情が深く執着しやすい","射手座":"楽観的で細かいことは気にしない","山羊座":"自分に厳しく真面目","水瓶座":"感情より理屈で考えがち","魚座":"感受性が強く影響を受けやすい"};
       const ascDesc = {"牡羊座":"元気で行動的な人","牡牛座":"落ち着いていて穏やかな人","双子座":"話しやすくて軽やかな人","蟹座":"優しくて親しみやすい人","獅子座":"華やかで存在感のある人","乙女座":"きちんとしていて知的な人","天秤座":"上品でバランスの取れた人","蠍座":"ミステリアスで深みのある人","射手座":"明るくてオープンな人","山羊座":"しっかりしていて頼れる人","水瓶座":"個性的で自由な雰囲気の人","魚座":"柔らかくて優しそうな人"};
-      let partnerDesc = (sunDesc[sunSignB.n]||"") + "人（太陽" + sunSignB.n + "）。";
+      let partnerDesc = (sunDesc[sunSignB.n]||"").replace(/(上手|豊か|的)$/, "$1な") + "人（太陽" + sunSignB.n + "）。";
       partnerDesc += "家では" + (moonDesc[moonSignB.n]||"—") + "（月" + moonSignB.n + "）。";
       if (ascSignB) partnerDesc += "初対面の印象は「" + (ascDesc[ascSignB.n]||"—") + "」（ASC" + ascSignB.n + "）。";
       // 2人の相性
@@ -3596,7 +3591,7 @@ function renderWest(){
             const sunDesc = {"牡羊座":"情熱的で行動が速い","牡牛座":"穏やかで五感が鋭い","双子座":"好奇心旺盛で話し上手","蟹座":"面倒見がよく家庭的","獅子座":"堂々として人を惹きつける","乙女座":"几帳面で気配り上手","天秤座":"バランス感覚に優れ社交的","蠍座":"洞察力が鋭く情が深い","射手座":"自由を愛し知的好奇心が強い","山羊座":"責任感が強く目標に向かって粘る","水瓶座":"独創的で常識にとらわれない","魚座":"共感力が高く想像力豊か"};
             const moonDesc = {"牡羊座":"せっかちで白黒はっきりしたい","牡牛座":"のんびりマイペース","双子座":"あれこれ考えて落ち着かない","蟹座":"家族や身近な人を大切にする","獅子座":"褒められると元気が出る","乙女座":"細かいことが気になる","天秤座":"人の目が気になりやすい","蠍座":"感情が深く執着しやすい","射手座":"楽観的で細かいことは気にしない","山羊座":"自分に厳しく真面目","水瓶座":"感情より理屈で考えがち","魚座":"感受性が強く影響を受けやすい"};
             const ascDesc = {"牡羊座":"元気で行動的な人","牡牛座":"落ち着いていて穏やかな人","双子座":"話しやすくて軽やかな人","蟹座":"優しくて親しみやすい人","獅子座":"華やかで存在感のある人","乙女座":"きちんとしていて知的な人","天秤座":"上品でバランスの取れた人","蠍座":"ミステリアスで深みのある人","射手座":"明るくてオープンな人","山羊座":"しっかりしていて頼れる人","水瓶座":"個性的で自由な雰囲気の人","魚座":"柔らかくて優しそうな人"};
-            let txt = (sunDesc[sunSign.n] || "").replace(/上手$/, "上手な") + "人（太陽" + sunSign.n + "）。";
+            let txt = (sunDesc[sunSign.n] || "").replace(/(上手|豊か|的)$/, "$1な") + "人（太陽" + sunSign.n + "）。";
             txt += "家では" + (moonDesc[SIGNS[signOf(d.moonLon)].n] || "—") + "（月" + SIGNS[signOf(d.moonLon)].n + (d.moonDay && d.moonDay.signChanges ? "。この日は月が星座を移るので、時刻しだいで" + SIGNS[signOf(signOf(d.moonDay.start) === signOf(d.moonLon) ? d.moonDay.end : d.moonDay.start)].n + "のこともある" : "") + "）。";
             if (ascSign) txt += "初対面の印象は「" + (ascDesc[ascSign.n] || "—") + "」（ASC" + ascSign.n + (d.geoTentative ? "。出生地を選んでいないので仮" : "") + "）。";
             return txt;
@@ -8618,7 +8613,7 @@ function renderConsult(){
   ];
 
   let html = `
-    <div class="section-title">${currentMode === "compat" && dataB ? "相性総合" : "総合鑑定"}</div>
+    <div class="section-title">${currentMode === "compat" && dataB ? "二人の羅占盤タイプ" : "総合鑑定"}</div>
     ${currentMode === "compat" && dataB ? "" : `<div class="rs-cats rs-cats-${consultCategory}" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:24px; max-width:480px; margin-left:auto; margin-right:auto;">
       ${cats.map(c => `<button onclick="setConsultCategory('${c.id}')" style="
         padding:10px 4px; border-radius:4px; font-family:inherit; font-size:14px; cursor:pointer; transition:all 0.2s; white-space:nowrap;
@@ -11159,8 +11154,6 @@ function renderConsult(){
       <div style="text-align:center; display:${window.RSynth && RSynth.summaryConsultHtml ? "none" : "block"};">
         <button onclick="exportForAI()" style="display:block; width:100%; padding:14px 32px; background:transparent; color:var(--gold); border:2px solid var(--gold); border-radius:6px; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; letter-spacing:1px;">AI鑑定用スクリプトをコピー</button>
         <div id="export-msg" style="display:none; font-size:13px; color:var(--gold); margin-top:8px;">✓ コピーしました</div>
-        <div style="margin-top:12px; display:none;"><button onclick="requestDirectAI()" class="ai-direct-btn" style="display:block; width:100%; padding:14px 32px; background:var(--gold); color:#fff; border:2px solid var(--gold); border-radius:6px; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; letter-spacing:1px; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.3);">✦ AIに直接鑑定してもらう</button></div>
-        <div id="ai-direct-result" style="display:none; margin-top:16px; padding:20px; background:rgba(139,105,20,0.05); border-radius:8px; text-align:left;"><div id="ai-direct-loading" style="text-align:center; color:var(--gold); font-size:14px;">鑑定中... 詳しく観ていますので2分ほどお待ちください。</div><div id="ai-direct-text" style="font-size:15px; color:var(--text); line-height:1.9; white-space:pre-wrap;"></div></div>
       </div>
     </div>
     `;
@@ -11676,7 +11669,7 @@ function exportForAI(){
       <div style="background:#faf8f4; border-radius:12px; padding:32px; max-width:440px; margin:20px; box-shadow:0 8px 32px rgba(0,0,0,0.3);">
         <h3 style="font-size:18px; color:#2c2418; margin-bottom:16px; font-weight:700;">個人情報に関するご注意</h3>
         <p style="font-size:15px; color:#4a4030; line-height:1.8; margin-bottom:12px;">
-          羅占盤はお客様の生年月日等の情報を外部に送信・保存していません。すべての計算はブラウザ内で完結しています。
+          羅占盤は、生年月日・出生時刻・出生地を外部に送信しません。計算はすべてブラウザの中で行います。使われ方を知るため、タイプの判定結果・使った機能・ブラウザの種類だけを記録しています。
         </p>
         <p style="font-size:15px; color:#4a4030; line-height:1.8; margin-bottom:24px;">
           ただし、AI鑑定用スクリプトには生年月日・出生時刻・出生地が含まれます。コピーした内容をAIサービスに貼り付ける際の個人情報の取り扱いは、ご使用になるAIサービスのプライバシーポリシーに依存します。
@@ -11719,42 +11712,6 @@ function doExportCopy(){
     document.body.appendChild(close);
     ta.select();
   });
-}
-
-// ── AI直接鑑定機能 ──
-async function requestDirectAI() {
-  if (!currentData) return;
-  const btn = document.querySelector('[onclick="requestDirectAI()"]');
-  if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed'; }
-  document.querySelectorAll('.ai-direct-btn').forEach(b => { b.disabled = true; b.style.opacity = '0.5'; b.style.cursor = 'not-allowed'; });
-  const resultDiv = document.getElementById('ai-direct-result');
-  const loadingDiv = document.getElementById('ai-direct-loading');
-  const textDiv = document.getElementById('ai-direct-text');
-  
-  resultDiv.style.display = 'block';
-  loadingDiv.style.display = 'block';
-  textDiv.textContent = '';
-  
-  const prompt = (currentMode === "compat" && dataB) ? buildCompatExportText() : buildExportText();
-  
-  try {
-    const res = await fetch('https://quiet-snowflake-ea62.number0190.workers.dev', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt })
-    });
-    
-    if (!res.ok) {
-      throw new Error('API error: ' + res.status);
-    }
-    
-    const data = await res.json();
-    loadingDiv.style.display = 'none';
-    textDiv.textContent = data.text;
-  } catch (e) {
-    loadingDiv.style.display = 'none';
-    textDiv.textContent = '鑑定に失敗しました。しばらく経ってからもう一度お試しください。\n(' + e.message + ')';
-  }
 }
 
 // ── SNSシェア機能（画像＋テキスト＋URL一括）──
@@ -12281,6 +12238,6 @@ function triggerDownload(canvas, typeName) {
   }
 })();
 </script>
-<div style="text-align:center; padding:8px 0; font-size:11px; color:#aaa; letter-spacing:1px;">v1.0.0</div>
+<div style="text-align:center; padding:8px 0; font-size:11px; color:#aaa; line-height:1.8;">生年月日・出生時刻・出生地は外部に送信しません。使われ方を知るため、タイプの判定結果・使った機能・ブラウザの種類だけを記録しています。<br>v1.0.0</div>
 </body>
 </html>
