@@ -813,11 +813,96 @@
       if (old) old.remove();
       el.insertAdjacentHTML("afterbegin", bridgeHtml(d, r, sys));
     });
+    SYS.forEach((sys, i) => { const el = document.getElementById("tab" + i); if (el) el.classList.remove("rs-acc"); });
     Object.keys(TAB_FOLDS).forEach(i => foldTab(document.getElementById("tab" + i), TAB_FOLDS[i]));
     // 各タブの終わりに「この占いでAIに相談する」（畳んだ節の後ろ・注記の前）
     SYS.forEach((sys, i) => addConsult(i, sys));
+    const tab10 = document.getElementById("tab" + SUM_I);
+    if (tab10) tab10.classList.remove("rs-acc");
+    if (isCompat()) { SYS.forEach((sys, i) => accordionTab(i, sys)); accordionCompat(); return; }
     // 各タブの冒頭（総合鑑定の中での〇〇 の下）に「知りたいことに、この占術で答えると」。相性モードは出さない
     if (!(typeof currentMode !== "undefined" && currentMode === "compat")) SYS.forEach((sys, i) => addQa(d, i, sys));
+    SYS.forEach((sys, i) => accordionTab(i, sys));
+  }
+
+  // ===== 占術タブを短くする：「ひとことで言うと」と「知りたいことへの答え」だけ見せ、節は見出しを押すと開く =====
+  //   AIへの相談文（tabText・tabDigest・panelRead）は、タブ直下の節の並びをそのまま読む。
+  //   節を details に移すと読めなくなるので、並びは変えずに隠し、読む間だけ .rs-reading で全部見せる
+  const ACC_STOP = ["section-title", "rs-acc-h", "rs-tabfolds", "rs-ai-top"];
+  const isAccHead = k => k.classList.contains("section-title") || k.classList.contains("rs-acc-h");
+  function accNodes(head) {
+    const out = [];
+    for (let n = head.nextElementSibling; n && !ACC_STOP.some(c => n.classList.contains(c)); n = n.nextElementSibling) out.push(n);
+    return out;
+  }
+  function setAcc(head, open) {
+    head.setAttribute("aria-expanded", String(open));
+    accNodes(head).forEach(n => n.toggleAttribute("data-acc-off", !open));   // クラスは付けない（tabDigest が「クラスの無い行＝説明文」と見分けているため）
+  }
+  // el を含む節が閉じていれば開く
+  function openAccFor(el) {
+    let k = el;
+    while (k && k.parentElement && !k.parentElement.classList.contains("rs-acc")) k = k.parentElement;
+    while (k && !isAccHead(k)) k = k.previousElementSibling;
+    if (k && k.getAttribute("aria-expanded") === "false") setAcc(k, true);
+  }
+  function accHead(el, text, before) {
+    const b = document.createElement("div");
+    b.className = "rs-acc-h"; b.textContent = text;
+    el.insertBefore(b, before);
+  }
+  // 表に出すコピーボタン（自分モードの総合は buildSynthesisHtml が出す）
+  function aiTopEl(i, label, lead) {
+    const ai = document.createElement("div");
+    ai.className = "rs-ai-top";
+    ai.innerHTML = '<button type="button" class="rs-share" onclick="RSynth.copyConsult(' + i + ')">' + label + "</button>" +
+      "<p>" + lead + '<button type="button" onclick="RSynth.goConsult(' + i + ')">相談内容を選ぶ</button></p>' +
+      '<div id="rs-cmsg-top' + (i === SUM_I ? "" : "-" + i) + '" class="rs-consult-msg" aria-live="polite"></div>';
+    return ai;
+  }
+  // 見出しを押すと開くようにする。isOpen(h) が真の見出しは最初から開いておく
+  function bindAcc(el, isOpen) {
+    Array.from(el.children).filter(isAccHead).forEach(h => {
+      h.setAttribute("role", "button"); h.setAttribute("tabindex", "0");
+      const flip = () => setAcc(h, h.getAttribute("aria-expanded") !== "true");
+      h.addEventListener("click", flip);
+      h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+      setAcc(h, !!isOpen(h));
+    });
+    el.classList.add("rs-acc");
+  }
+  function accordionTab(i, sys) {
+    const el = document.getElementById("tab" + i), compat = isCompat();
+    if (!el) return;
+    const pick = c => el.querySelector(":scope > ." + c);
+    // 相性モードのタブには節の見出しが無いので、相談箱の前を「節の始まり」とみなす
+    const first = pick("section-title") || (compat ? pick("rs-consult") : null);
+    if (!first) return;   // 描画エラーのタブはそのまま
+    // 並べ替え：ひとことの札・2人の相性（仮の値の注意も）→ 知りたいことの答え → 相談文のコピー → 説明 → 節
+    const bridge = pick("rs-bridge"), qa = pick("rs-qa"), chart = pick("horo-2col"), about = el.querySelector(":scope > details");
+    if (qa) el.insertBefore(qa, first);
+    if (!isTentative(i)) el.insertBefore(aiTopEl(i, sys + "の相談文をコピー", "お使いのAIに貼ると、" + sys + "の見方で" + (compat ? "2人の相性を" : "") + "詳しく読んでくれます。"), first);
+    if (about) el.insertBefore(about, first);
+    if (bridge) { el.insertBefore(bridge, first); accHead(el, (compat ? "あなたの" : "") + "総合鑑定の中での" + sys, bridge); }
+    if (chart) { el.insertBefore(chart, first); accHead(el, "ホロスコープと惑星配置", chart); }
+    const consult = pick("rs-consult"), note = footNote(el);
+    if (consult) accHead(el, "相談内容を選ぶ・AIの答えを残す", consult);
+    if (note) accHead(el, "計算のしかたと注意", note);
+    // 保存したAIの答えがあるときは、見えるように開いておく
+    bindAcc(el, h => h.nextElementSibling === consult && savedAnswer(i).text);
+  }
+  // 相性モードの総合：点と「どういう関係か・こうすればうまくいく」を先頭に出し、コピー、残りの節は畳む
+  function accordionCompat() {
+    const el = document.getElementById("tab" + SUM_I);
+    if (!el) return;
+    const heads = Array.from(el.children).filter(isAccHead), score = heads.find(h => h.textContent.indexOf("相性総合スコア") >= 0);
+    if (!score) return;
+    const block = [score, ...accNodes(score)], top = heads[0];
+    if (top !== score) block.forEach(n => el.insertBefore(n, top));
+    el.insertBefore(aiTopEl(SUM_I, "AIへの相談文をコピー", "お使いのAIに貼ると、9つの占いを合わせて2人の相性を読んでくれます。"), block[block.length - 1].nextElementSibling);
+    const fold = document.getElementById("rs-ai-fold");
+    if (fold) fold.open = true;   // 節の見出しで開くので、中でもう一度押させない
+    bindAcc(el, h => h === score);
   }
 
   // 長いタブ：要点の節は上に残し、詳しい節を末尾の「もっと詳しく」に畳む（消さない）
@@ -1036,15 +1121,16 @@
     // 隠れたタブの innerText は改行も隠す指定も効かないので、読む間だけ見せる
     const hidden = el.classList.contains("hide");
     if (hidden) el.classList.remove("hide");
+    el.classList.add("rs-reading");
     const closed = Array.from(el.querySelectorAll("details:not([open])")).filter(x => !x.closest(".rs-consult"));
     closed.forEach(x => { x.open = true; });
     // 操作のための部品は読まない（相談箱・戻る・シェア・画像保存・分類のボタン列・問いの一覧）。
     // 2026-10-23 総合鑑定を丸ごと渡すようにしたとき、「結果をシェア」「16タイプを全部見る」などが相談文に混ざった
-    const hide = Array.from(el.querySelectorAll(".rs-consult, .rs-back, .rs-to-consult, .rs-actions, .rs-story-link, .rs-cats, .qe, svg"));
+    const hide = Array.from(el.querySelectorAll(".rs-consult, .rs-back, .rs-to-consult, .rs-actions, .rs-story-link, .rs-cats, .qe, .rs-ai-top, .rs-acc-h, .rs-qa-one, svg"));
     // 図そのものの節も読まない（中身が座標や記号の羅列で、同じ内容が数値や文で別に入っている）。
     // 2026-10-23 ツォルキン表の260マスの数字、タイムラインの「始待表基変責省穫了」×9、ラーシチャートの格子が相談文に入っていた
     Array.from(el.querySelectorAll(".section-title")).forEach(t => {
-      if (!SKIP_SEC.some(w => t.textContent.indexOf(w) >= 0)) return;
+      if (!isTentative(i) && !SKIP_SEC.some(w => t.textContent.indexOf(w) >= 0)) return;
       hide.push(t);
       for (let n = t.nextElementSibling; n && !n.classList.contains("section-title"); n = n.nextElementSibling) hide.push(n);
     });
@@ -1058,6 +1144,7 @@
     let t = el.innerText;
     hide.forEach((x, k) => { x.style.display = prev[k]; });
     closed.forEach(x => { x.open = false; });
+    el.classList.remove("rs-reading");
     if (hidden) el.classList.add("hide");
     return t.replace(/（クリックで開く）/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   }
@@ -1114,9 +1201,10 @@
       "- 星・干支・宿・数などの計算値は、基本はそのまま使う" + (/西洋|インド/.test(sys) ? "（天体の位置は Swiss Ephemeris による計算）" : "") + "。ただし計算値どうしが食い違う、暦や" + sys + "の決まりと合わないと気づいたら、使う前にその点を指摘する",
       "- 画面の解説文は、確かめてよい参考情報として扱う。計算値と食い違う点や、" + sys + "の一般的な読み方と違う点があれば、指摘して、採用する読みと根拠を示す",
       "- 下の内容に無い配置や条件を、確かめた事実のように付け足さない",
-      "- " + sys + "だけが示す特徴を2つ以上取り上げる。どの占いでも言えそうな一般論だけで終わらせない",
-      ...(READ_ORDER[sys] && !compat ? ["- " + sys + "の本来の読む順で根拠を組み立てる：" + READ_ORDER[sys] + "。下の画面の文の並び順にはこだわらない"] : []),
-      "- 冒頭の「総合鑑定の中での" + sys + "」は、9つの占いをまとめた結果とこの占いの違い。違う点があれば、それが何を意味するかに触れる",
+      ...(isTentative(i) ? ["- 生まれた時刻が不明なので、命宮・十二宮・大限は決まっていない。それらを仮定して性格・仕事・お金・時期を言い切らない。時刻が分かると何が読めるかと、時刻の調べ方（母子手帳など）を先に伝える"] : []),
+      ...(isTentative(i) ? [] : ["- " + sys + "だけが示す特徴を2つ以上取り上げる。どの占いでも言えそうな一般論だけで終わらせない"]),
+      ...(READ_ORDER[sys] && !compat && !isTentative(i) ? ["- " + sys + "の本来の読む順で根拠を組み立てる：" + READ_ORDER[sys] + "。下の画面の文の並び順にはこだわらない"] : []),
+      "- 結果の中の「総合鑑定の中での" + sys + "」は、9つの占いをまとめた結果とこの占いの違い。違う点があれば、それが何を意味するかに触れる",
       "- 読み手は占いに詳しくない。専門用語は、使ったらその場で一言で説明する",
       "- 決めつけず、毎日の行動・仕事・人づきあいの具体的な形にする。健康・お金・法律のことは一般的な目安にとどめる",
       "- 最後に、" + (compat ? "2人" : "この人") + "が続けて聞くとよい質問を3つ挙げる",
@@ -1130,7 +1218,7 @@
   }
   function showMsg(i, s) {
     // 総合の相談文は表のボタンからもコピーできるので、畳んだ中だけでなくボタンの下にも結果を出す
-    const top = i === SUM_I && document.getElementById("rs-cmsg-top");
+    const top = document.getElementById(i === SUM_I ? "rs-cmsg-top" : "rs-cmsg-top-" + i);
     if (top) { top.textContent = s; clearTimeout(top._t); top._t = setTimeout(() => { top.textContent = ""; }, 6000); }
     const m = document.getElementById("rs-cmsg-" + i);
     if (!m) return;
@@ -1151,6 +1239,7 @@
       if (old) old.remove();
       if (ta) ta.parentNode.insertBefore(wrap, document.getElementById("rs-cmsg-" + i));
       const fold = box && box.closest("details"); if (fold) fold.open = true;
+      if (box) openAccFor(box);
       const t2 = wrap.querySelector("textarea"); t2.focus(); t2.select();
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
@@ -1167,7 +1256,7 @@
     // 生年月日が入ることを、最初の1回だけ知らせる（総合鑑定のコピーと同じ印を使う）
     const KEY = "ra_ai_privacy_acknowledged";
     if (!localStorage.getItem(KEY)) {
-      const ok = window.confirm("AIへの相談文には、生年月日・出生時刻・出生地が入ります。\n貼り付けた後の扱いは、お使いのAIサービスの決まりによります。\n（羅占盤は、生年月日を外部に送っていません）\n\nコピーしますか？");
+      const ok = window.confirm("AIへの相談文には、生年月日・出生時刻・出生地が入ります。\n貼り付けた後の扱いは、お使いのAIサービスの決まりによります。\n（羅占盤は、生年月日や書いた相談を外部に送っていません。使われ方を知るため、タイプの判定結果・相談のテーマ・ブラウザの種類だけを記録しています）\n\nコピーしますか？");
       if (!ok) return;
       localStorage.setItem(KEY, "1");
     }
@@ -1180,7 +1269,7 @@
     if (r.err) { showMsg(i, r.err); return; }
     const KEY = "ra_ai_privacy_acknowledged";
     if (!localStorage.getItem(KEY)) {
-      if (!window.confirm("相談文には、生年月日・出生時刻・出生地が入ります。\nこの端末にテキストファイルとして保存します。\nAIに渡した後の扱いは、お使いのAIサービスの決まりによります。\n（羅占盤は、生年月日を外部に送っていません）\n\n保存しますか？")) return;
+      if (!window.confirm("相談文には、生年月日・出生時刻・出生地が入ります。\nこの端末にテキストファイルとして保存します。\nAIに渡した後の扱いは、お使いのAIサービスの決まりによります。\n（羅占盤は、生年月日や書いた相談を外部に送っていません。使われ方を知るため、タイプの判定結果・相談のテーマ・ブラウザの種類だけを記録しています）\n\n保存しますか？")) return;
       localStorage.setItem(KEY, "1");
     }
     const d = currentData, z = n => String(n).padStart(2, "0");
@@ -1217,6 +1306,7 @@
     const el = document.getElementById("rs-consult-" + i);
     if (!el) return;
     const fold = el.closest("details"); if (fold) fold.open = true;
+    openAccFor(el);
     const tabs = document.querySelector(".tabs");
     window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - (tabs ? tabs.getBoundingClientRect().bottom : 0) - 12, behavior: "smooth" });
   }
@@ -1405,23 +1495,27 @@
     "九星気学": ["本命星と月命星", "傾斜宮", "人間関係", "今年の運勢", "今後の流れ", "注意"],
     "マヤ暦": ["太陽の紋章", "銀河の音", "ウェイブスペル", "仕事", "人間関係", "注意"],
     "宿曜": ["あなたの宿", "仕事", "人間関係", "注意"], "インド占星術": ["月の星座", "仕事", "人間関係", "注意", "ダシャー"] };
-  const SKIP_NODE = ["note", "rs-consult", "rs-tabfolds", "rs-bridge", "rs-qa"];
+  const SKIP_NODE = ["note", "rs-consult", "rs-tabfolds", "rs-bridge", "rs-qa", "rs-ai-top", "rs-acc-h"];
   // 文の切れ目で n 字までにする
   const cut = (s, n) => { s = s.replace(/[ \t]*\t[ \t]*/g, "：").replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim(); if (s.length <= n) return s; const k = s.lastIndexOf("。", n); return (k > n * 0.5 ? s.slice(0, k + 1) : s.slice(0, n) + "…"); };
   const textOf = h => { const t = document.createElement("div"); t.innerHTML = h; return t.textContent; };
+  const isTentative = i => SYS[i] === "紫微斗数" && !isCompat() && typeof currentData !== "undefined" && !!currentData && !currentData.hourKnown;
   function tabDigest(i, sys) {
     const el = document.getElementById("tab" + i);
     if (!el) return [];
     const hidden = el.classList.contains("hide");
     if (hidden) el.classList.remove("hide");
+    el.classList.add("rs-reading");
     const out = [], want = DIGEST_SEC[sys] || [];
+    // 時刻が無い紫微斗数は命盤全体が仮なので、節の読みはAIに渡さない（ひとことの札だけ）
+    const tentative = isTentative(i);
     let cur = null;
     const flush = () => { if (cur && cur.parts && cur.parts.length) out.push("◇ " + cur.title + "：" + cut(cur.parts.join(" "), 300)); };
     try { Array.from(el.children).forEach(k => {
       if (k.classList.contains("section-title")) {
         flush();
         const t = k.textContent.trim();
-        cur = want.some(w => t.indexOf(w) >= 0) ? { title: t, parts: [] } : { title: t, parts: null };
+        cur = !tentative && want.some(w => t.indexOf(w) >= 0) ? { title: t, parts: [] } : { title: t, parts: null };
         return;
       }
       if (k.tagName === "DETAILS" || SKIP_NODE.some(c => k.classList.contains(c))) return;
@@ -1432,7 +1526,7 @@
       cur.seen = true;
       if (cur.parts && !firstPlain && !k.classList.contains("maya-tone-grid")) cur.parts.push(k.innerText);
     });
-    flush(); } finally { if (hidden) el.classList.add("hide"); }
+    flush(); } finally { el.classList.remove("rs-reading"); if (hidden) el.classList.add("hide"); }
     return out;
   }
   function qaPlain(d, sys) {
@@ -1441,7 +1535,9 @@
       const x = a[key] || {}, m = rate[qi];
       // 札（「」）で答えている行は、材料と札まで（札の説明文は共通の文なので、AIに任せる）。札の無い行（性格・人生の流れ）は文を残す
       const t = x.text ? textOf(x.text) : "", lab = t.match(/^(.*?→\s*(?:「[^」]+」)+)/);
-      const body = x.text ? (lab ? lab[1] : cut(t, 150)) : x.time ? "生まれた時刻が無いので出していない" : "この占術では見ない";
+      const body = x.text ? (lab ? lab[1] : cut(t, 150)) : x.time ? "生まれた時刻が無いので出していない"
+        // 見られる占術なのに材料が足りないだけのとき（四柱推命で性別が無いなど）は、その理由を書く
+        : x.mark !== "×" && x.none ? cut(String(x.none).split("。")[0] + "。", 150) : "この占術では見ない";
       return "  " + m + label + "：" + body;
     });
   }
@@ -1465,6 +1561,7 @@
     if (!el) return [];
     const hidden = el.classList.contains("hide");
     if (hidden) el.classList.remove("hide");
+    el.classList.add("rs-reading");
     const closed = Array.from(el.querySelectorAll("details:not([open])")).filter(x => !x.closest(".rs-consult, .rs-bridge"));
     closed.forEach(x => { x.open = true; });
     const out = [];
@@ -1482,6 +1579,7 @@
       });
     } finally {
       closed.forEach(x => { x.open = false; });
+      el.classList.remove("rs-reading");
       if (hidden) el.classList.add("hide");
     }
     return out;
@@ -1812,7 +1910,7 @@
       out.self = { text: "<b>太陽の紋章が" + seal.n + "・音" + ma.tone + "</b> → " + esc(seal.desc) + " 音" + ma.tone + "は「" + esc(first(MAYA_TONES[ma.tone])).replace(/。$/, "") + "」。" };
       set("like", "太陽の紋章が" + seal.n, VAL_TAGS, BY_SEAL.like[ma.seal]);
       const age = getCurrentAge(d.y, d.m, d.d);
-      out.life = { text: "<b>52年の周期</b> → マヤ暦では52年で生まれた日と同じKINに戻る（52歳の「生まれ直し」）。" + (age < 52 ? "あと" + (52 - age) + "年で迎える。" : "生まれ直しを過ぎて、2巡目に入っている。") };
+      out.life = { text: "<b>52年の周期</b> → マヤ暦では52年で生まれた日と同じKINに戻る（52歳の「生まれ直し」）。" + (age < 52 ? "あと" + (52 - age) + "年で迎える。" : age === 52 ? "今がその52歳で、2巡目の始まり。" : "生まれ直しを過ぎて、2巡目に入っている。") };
       set("decide", "銀河の音" + ma.tone, DEC_TAGS, TONE_DEC[ma.tone], "（音は「どのように動くか」を表す）");
       set("love", "太陽の紋章が" + seal.n, REL_TAGS, BY_SEAL.like && BY_SEAL.love[ma.seal]);
     } else if (sys === "宿曜") {
@@ -1852,8 +1950,10 @@
   }
   function qaHtml(d, sys) {
     const a = qaFor(d, sys);
-    let h = '<div class="rs-qa" id="rs-qa-' + SYS.indexOf(sys) + '"><div class="rs-qa-h">知りたいことに、' + sys + "で答えると</div>" +
-      '<p class="rs-qa-lead">得意・見られる・参考・見ない は、この占術がもともと何を見る占いかで付けています。</p>';
+    const empty = QA.every(([k]) => !a[k].text);
+    let h = '<div class="rs-qa' + (empty ? " rs-qa-empty" : "") + '" id="rs-qa-' + SYS.indexOf(sys) + '"><div class="rs-qa-h">知りたいことに、' + sys + "で答えると</div>" +
+      '<p class="rs-qa-lead">得意・見られる・参考・見ない は、この占術がもともと何を見る占いかで付けています。</p>' +
+      (empty ? '<p class="rs-qa-one">' + sys + 'は生まれた時刻で決まる占いです。時刻を入れると答えが出ます。<button type="button" onclick="RSynth.askTime()">時刻を入れる</button></p>' : "");
     QA.forEach(([k, label]) => {
       const x = a[k], cls = { "◎": "good", "○": "ok", "△": "weak", "×": "no" }[x.mark];
       h += '<div class="rs-qa-row rs-qa-' + cls + '"><div class="rs-qa-k">' + label + '<span class="rs-qa-m">' + x.mark + QA_MARK[x.mark] + "</span></div>" +
@@ -1888,6 +1988,7 @@
     if (typeof setTab === "function") setTab(i);
     const el = document.getElementById("rs-bridge-" + i);
     if (el) {
+      openAccFor(el);
       const tabs = document.querySelector(".tabs");
       const off = (tabs ? tabs.getBoundingClientRect().bottom : 0) + 12;
       window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - off });

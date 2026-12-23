@@ -755,6 +755,25 @@ a.rs-go:hover{color:#6a4e10}
   .rs-sq small{display:block;margin-left:0;white-space:nowrap}
 }
 
+/* 占術タブを短くする（見出しを押すと開く） */
+.rs-acc:not(.rs-reading)>[data-acc-off]{display:none !important}
+.rs-acc:not(.rs-reading)>.section-title,.rs-acc>.rs-acc-h{max-width:960px;margin:0 auto 8px;position:relative;padding:15px 18px 15px 38px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--gold);font-size:16px;font-weight:700;line-height:1.5;letter-spacing:.5px;text-align:left;cursor:pointer;display:block}
+.rs-acc>.section-title::before,.rs-acc>.rs-acc-h::before{content:"▸";position:absolute;left:18px;top:15px;width:auto;height:auto;margin:0;background:none;display:block;transform:none}
+.rs-acc>.section-title::after,.rs-acc>.rs-acc-h::after{display:none}
+.rs-acc>[aria-expanded="true"]::before{content:"▾"}
+.rs-acc>[aria-expanded="true"]{margin-bottom:14px !important}
+.rs-acc:not(.rs-reading) .rs-tabfolds .rs-more-title,.rs-acc:not(.rs-reading) .rs-qa-lead,.rs-acc:not(.rs-reading) .rs-qa-no{display:none}
+.rs-acc:not(.rs-reading) .rs-qa-empty .rs-qa-row,.rs-acc:not(.rs-reading) .rs-qa-empty .rs-small{display:none}
+.rs-acc .rs-tabfold{margin-bottom:8px}
+.rs-qa-one{font-size:16px;line-height:1.8;margin:6px 0 0}
+.rs-qa-one button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;padding:4px 6px;cursor:pointer}
+@media (max-width:768px){
+  .rs-acc .rs-qa{padding:14px}
+  .rs-acc .rs-qa-row{grid-template-columns:5.2em 1fr;gap:10px;padding:9px 0}
+  .rs-acc .rs-qa-k{font-size:14px;line-height:1.5}
+  .rs-acc .rs-qa-m{font-size:12px}
+  .rs-acc .rs-qa-v{font-size:15px;line-height:1.65}
+}
 /* 結果画面を短くする（まず答え、あとは畳む） */
 .rs-top3{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0}
 .rs-top3 li{font-size:15px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:3px 10px;background:var(--surface)}
@@ -766,6 +785,7 @@ a.rs-go:hover{color:#6a4e10}
 .rs-ai-top p{font-size:14px;line-height:1.7;color:var(--muted);margin:8px 0 0}
 .rs-ai-top p button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;padding:6px;cursor:pointer}
 .rs-cats-summary{display:none !important}
+.rs-acc .compat-2col img{max-width:140px !important}
 .qe-compact .qe-note{display:none}
 .rs-hero .rs-share{white-space:nowrap;padding-left:8px;padding-right:8px;letter-spacing:0}
 .rs-hero .rs-actions{margin-top:14px}
@@ -878,10 +898,6 @@ a.rs-go:hover{color:#6a4e10}
 
     <button class="cast" onclick="cast()">占 う</button>
 
-    <button class="cast" id="btn-export" onclick="exportForAI()" style="background:none; border:1px solid var(--gold); color:var(--gold); margin-top:10px; display:none;">
-      AI に渡すスクリプトをコピー
-    </button>
-    <div id="export-msg" style="font-size:13px; color:#22c55e; margin-top:6px; display:none;">✓ クリップボードにコピーしました</div>
 
   </aside>
 
@@ -1003,7 +1019,7 @@ a.rs-go:hover{color:#6a4e10}
 
 <script src="lunar-data.js?v=2"></script>
 <script src="type-judge.js?v=14"></script>
-<script src="synthesis.js?v=28"></script>
+<script src="synthesis.js?v=32"></script>
 <script>
 /* ============ 共通定数 ============ */
 // GAS WebApp URL（デプロイ後にここを書き換え）
@@ -2137,7 +2153,6 @@ function renderAll(){
   try { renderConsult(); } catch(e) { document.getElementById("tab10").innerHTML = `<div class="note">総合鑑定タブの描画でエラー: ${e.message}</div>`; }
   // 9つの占術タブの先頭に「総合鑑定の中でのこの占術」（どの軸にどちらで入れたか・根拠）を差し込む
   try { if (window.RSynth) RSynth.decorateTabs(currentData); } catch(e) { console.warn("占術タブの根拠表示エラー:", e); }
-  document.getElementById("btn-export").style.display = "block";
   if (!window._quietRender) submitToSheet();
 
   // ヘッダーの高さに合わせてタブバーのstickyオフセットを設定
@@ -2376,7 +2391,7 @@ ${neighborText}
 ◆ 10天体の配置
 ${planetLines}
 
-◆ 主要アスペクト（オーブ6°以内）
+◆ 主要アスペクト（オーブ：合・衝8°、三分・四分6°、六分5°以内。角度の誤差が小さい順に10組まで。合はすべて）
 ${aspectLines}
 
 ◆ 元素バランス
@@ -2399,7 +2414,9 @@ ${shichuDayunLines}
 ━━━━━━━━━━━━━━━━━━━━
 【4】紫微斗数
 ━━━━━━━━━━━━━━━━━━━━
-◆ 命宮: ${BRANCHES[lifeIdx]}宮${d.hourKnown ? "" : "（出生時刻不明のため正午で出した仮の命宮。十二宮・大限も仮。命宮を根拠にした断定はしない）"}${ziweiDayLine(d)}
+${!d.hourKnown ? `出生時刻が不明なので、命宮・十二宮・大限は決まらない（渡していない）。紫微斗数は次の四化だけを使い、性格・仕事・お金・時期の根拠にしない。
+◆ 四化（生年干：${(d.ziweiYear || d.year).stem}。どの宮に入るかは時刻が無いと決まらない）
+${(d.sihua || []).map(sh => `  ${sh.type}: ${sh.star}`).join("\n")}` : `◆ 命宮: ${BRANCHES[lifeIdx]}宮${d.hourKnown ? "" : "（出生時刻不明のため正午で出した仮の命宮。十二宮・大限も仮。命宮を根拠にした断定はしない）"}${ziweiDayLine(d)}
 ◆ 十二宮の主星配置
 ${palaceLines.join("\n")}
 
@@ -2434,7 +2451,7 @@ ${(() => {
 })()}
 
 ◆ 大限（10年周期）${dayunDirKnown(d) ? "" : "\n  ※ " + dayunDirNote(d, "大限") + "向きを前提にした読みはしない"}${d.tm === "known" ? "" : "\n  ※ 出生時刻が不明なので、命宮と大限は正午に生まれたとした仮のもの"}
-${ziweiDayunLines}
+${ziweiDayunLines}`}
 
 ━━━━━━━━━━━━━━━━━━━━
 【5】算命学
@@ -2983,7 +3000,7 @@ function renderCompatTypeCard(d, db, smA, nuA) {
         // あなた
         '<div style="text-align:center; padding:16px; background:rgba(201,147,58,0.05); border:1px solid var(--border); border-radius:8px;">' +
           '<div style="font-size:12px; color:var(--muted); letter-spacing:2px; margin-bottom:6px;">あなた</div>' +
-          (imgA ? '<img src="'+imgA+'" loading="lazy" decoding="async" alt=""'+tjA.type.name+'" style="width:100%; max-width:180px; height:auto; border-radius:4px; margin-bottom:10px;">' : '') +
+          (imgA ? '<img src="'+imgA+'" loading="lazy" decoding="async" alt="'+tjA.type.name+'" style="width:100%; max-width:180px; height:auto; border-radius:4px; margin-bottom:10px;">' : '') +
           '<div style="font-size:20px; color:var(--gold); font-weight:900; margin-bottom:4px;">'+tjA.type.name+'</div>' +
           '<div style="font-size:13px; color:#6a6050; line-height:1.6; margin-bottom:8px;">'+tjA.type.desc+'</div>' +
           (hlA && hlA.tag ? '<div style="font-size:14px; color:var(--gold); font-weight:700; margin-bottom:4px;">'+hlA.tag+'</div><div style="font-size:13px; color:var(--text); line-height:1.6;">'+hlA.text+'</div>' : '') +
@@ -2993,7 +3010,7 @@ function renderCompatTypeCard(d, db, smA, nuA) {
         // お相手
         '<div style="text-align:center; padding:16px; background:rgba(201,147,58,0.05); border:1px solid var(--border); border-radius:8px;">' +
           '<div style="font-size:12px; color:var(--muted); letter-spacing:2px; margin-bottom:6px;">お相手</div>' +
-          (imgB ? '<img src="'+imgB+'" loading="lazy" decoding="async" alt=""'+tjB.type.name+'" style="width:100%; max-width:180px; height:auto; border-radius:4px; margin-bottom:10px;">' : '') +
+          (imgB ? '<img src="'+imgB+'" loading="lazy" decoding="async" alt="'+tjB.type.name+'" style="width:100%; max-width:180px; height:auto; border-radius:4px; margin-bottom:10px;">' : '') +
           '<div style="font-size:20px; color:var(--gold); font-weight:900; margin-bottom:4px;">'+tjB.type.name+'</div>' +
           '<div style="font-size:13px; color:#6a6050; line-height:1.6; margin-bottom:8px;">'+tjB.type.desc+'</div>' +
           (hlB && hlB.tag ? '<div style="font-size:14px; color:var(--gold); font-weight:700; margin-bottom:4px;">'+hlB.tag+'</div><div style="font-size:13px; color:var(--text); line-height:1.6;">'+hlB.text+'</div>' : '') +
@@ -3498,7 +3515,7 @@ function renderWest(){
       <span class="type"></span>
       <span class="pair" style="font-size:15px; color:#6a6050; line-height:1.7">${a.expl}</span>
     </div>
-  `).join("") : `<div class="note">主要アスペクト（合/衝/三分/四分/六分、オーブ6°以内）は検出されませんでした。</div>`;
+  `).join("") : `<div class="note">主要アスペクト（オーブ：合・衝8°、三分・四分6°、六分5°以内）は検出されませんでした。</div>`;
 
   const sunTheme = signTheme(sunSign.n);
   const moonTheme = signTheme(SIGNS[signOf(d.moonLon)].n);
@@ -3524,7 +3541,7 @@ function renderWest(){
       const sunDesc = {"牡羊座":"情熱的で行動が速い","牡牛座":"穏やかで五感が鋭い","双子座":"好奇心旺盛で話し上手","蟹座":"面倒見がよく家庭的","獅子座":"堂々として人を惹きつける","乙女座":"几帳面で気配り上手","天秤座":"バランス感覚に優れ社交的","蠍座":"洞察力が鋭く情が深い","射手座":"自由を愛し知的好奇心が強い","山羊座":"責任感が強く目標に向かって粘る","水瓶座":"独創的で常識にとらわれない","魚座":"共感力が高く想像力豊か"};
       const moonDesc = {"牡羊座":"せっかちで白黒はっきりしたい","牡牛座":"のんびりマイペース","双子座":"あれこれ考えて落ち着かない","蟹座":"家族や身近な人を大切にする","獅子座":"褒められると元気が出る","乙女座":"細かいことが気になる","天秤座":"人の目が気になりやすい","蠍座":"感情が深く執着しやすい","射手座":"楽観的で細かいことは気にしない","山羊座":"自分に厳しく真面目","水瓶座":"感情より理屈で考えがち","魚座":"感受性が強く影響を受けやすい"};
       const ascDesc = {"牡羊座":"元気で行動的な人","牡牛座":"落ち着いていて穏やかな人","双子座":"話しやすくて軽やかな人","蟹座":"優しくて親しみやすい人","獅子座":"華やかで存在感のある人","乙女座":"きちんとしていて知的な人","天秤座":"上品でバランスの取れた人","蠍座":"ミステリアスで深みのある人","射手座":"明るくてオープンな人","山羊座":"しっかりしていて頼れる人","水瓶座":"個性的で自由な雰囲気の人","魚座":"柔らかくて優しそうな人"};
-      let partnerDesc = (sunDesc[sunSignB.n]||"") + "人（太陽" + sunSignB.n + "）。";
+      let partnerDesc = (sunDesc[sunSignB.n]||"").replace(/(上手|豊か|的)$/, "$1な") + "人（太陽" + sunSignB.n + "）。";
       partnerDesc += "家では" + (moonDesc[moonSignB.n]||"—") + "（月" + moonSignB.n + "）。";
       if (ascSignB) partnerDesc += "初対面の印象は「" + (ascDesc[ascSignB.n]||"—") + "」（ASC" + ascSignB.n + "）。";
       // 2人の相性
@@ -3574,9 +3591,9 @@ function renderWest(){
             const sunDesc = {"牡羊座":"情熱的で行動が速い","牡牛座":"穏やかで五感が鋭い","双子座":"好奇心旺盛で話し上手","蟹座":"面倒見がよく家庭的","獅子座":"堂々として人を惹きつける","乙女座":"几帳面で気配り上手","天秤座":"バランス感覚に優れ社交的","蠍座":"洞察力が鋭く情が深い","射手座":"自由を愛し知的好奇心が強い","山羊座":"責任感が強く目標に向かって粘る","水瓶座":"独創的で常識にとらわれない","魚座":"共感力が高く想像力豊か"};
             const moonDesc = {"牡羊座":"せっかちで白黒はっきりしたい","牡牛座":"のんびりマイペース","双子座":"あれこれ考えて落ち着かない","蟹座":"家族や身近な人を大切にする","獅子座":"褒められると元気が出る","乙女座":"細かいことが気になる","天秤座":"人の目が気になりやすい","蠍座":"感情が深く執着しやすい","射手座":"楽観的で細かいことは気にしない","山羊座":"自分に厳しく真面目","水瓶座":"感情より理屈で考えがち","魚座":"感受性が強く影響を受けやすい"};
             const ascDesc = {"牡羊座":"元気で行動的な人","牡牛座":"落ち着いていて穏やかな人","双子座":"話しやすくて軽やかな人","蟹座":"優しくて親しみやすい人","獅子座":"華やかで存在感のある人","乙女座":"きちんとしていて知的な人","天秤座":"上品でバランスの取れた人","蠍座":"ミステリアスで深みのある人","射手座":"明るくてオープンな人","山羊座":"しっかりしていて頼れる人","水瓶座":"個性的で自由な雰囲気の人","魚座":"柔らかくて優しそうな人"};
-            let txt = sunDesc[sunSign.n] + "人（太陽" + sunSign.n + "）。";
-            txt += "家では" + (moonDesc[SIGNS[signOf(d.moonLon)].n] || "—") + "（月" + SIGNS[signOf(d.moonLon)].n + "）。";
-            if (ascSign) txt += "初対面の印象は「" + (ascDesc[ascSign.n] || "—") + "」（ASC" + ascSign.n + "）。";
+            let txt = (sunDesc[sunSign.n] || "").replace(/(上手|豊か|的)$/, "$1な") + "人（太陽" + sunSign.n + "）。";
+            txt += "家では" + (moonDesc[SIGNS[signOf(d.moonLon)].n] || "—") + "（月" + SIGNS[signOf(d.moonLon)].n + (d.moonDay && d.moonDay.signChanges ? "。この日は月が星座を移るので、時刻しだいで" + SIGNS[signOf(signOf(d.moonDay.start) === signOf(d.moonLon) ? d.moonDay.end : d.moonDay.start)].n + "のこともある" : "") + "）。";
+            if (ascSign) txt += "初対面の印象は「" + (ascDesc[ascSign.n] || "—") + "」（ASC" + ascSign.n + (d.geoTentative ? "。出生地を選んでいないので仮" : "") + "）。";
             return txt;
           })()}</td>
         </tr>
@@ -3655,9 +3672,9 @@ function renderWest(){
     </div>
 
     <div class="section-title">3つの核</div>
-    <div class="card hi" style="cursor:pointer;transition:box-shadow 0.2s;" onmouseenter="highlightPlanet('太陽',true);this.style.boxShadow='0 0 12px rgba(201,147,58,0.3)'" onmouseleave="highlightPlanet('太陽',false);this.style.boxShadow=''"><h3>☉ 太陽星座：あなたの本質 — ${sunSign.n}</h3><p>${sunCore(sunSign.n)}。</p></div>
-    <div class="card" style="cursor:pointer;transition:box-shadow 0.2s;" onmouseenter="highlightPlanet('月',true);this.style.boxShadow='0 0 12px rgba(176,200,224,0.4)'" onmouseleave="highlightPlanet('月',false);this.style.boxShadow=''"><h3 style="color:#b0c8e0">☽ 月星座：家での自分 — ${SIGNS[signOf(d.moonLon)].n}</h3><p>${moonCore(SIGNS[signOf(d.moonLon)].n)}。</p>${d.moonDay && d.moonDay.signChanges ? `<p style="font-size:14px; color:var(--muted); margin-top:8px;">※ この日は月が${SIGNS[signOf(d.moonDay.start)].n}から${SIGNS[signOf(d.moonDay.end)].n}へ移る日です。生まれた時刻が分からないので正午の位置（${SIGNS[signOf(d.moonLon)].n}）で読んでいます。時刻を入れると、どちらの月か決まります。</p>` : ""}</div>
-    ${ascTheme ? `<div class="card" style="cursor:pointer;transition:box-shadow 0.2s;" onmouseenter="highlightPlanet('ASC',true);this.style.boxShadow='0 0 12px rgba(144,112,160,0.4)'" onmouseleave="highlightPlanet('ASC',false);this.style.boxShadow=''"><h3 style="color:#9070a0">↑ 上昇点：第一印象 — ${SIGNS[signOf(d.ascLon)].n}</h3><p>${ascCore(SIGNS[signOf(d.ascLon)].n)}。</p>${d.geoTentative ? `<p style="font-size:14px; color:var(--muted); margin-top:8px;">※ 出生地を選んでいないので、日本の中央（北緯35°・東経135°）で仮に出しています。都道府県を選ぶと数度変わり、星座やハウスが変わることもあります。</p>` : ""}</div>` : `<div class="card"><h3 style="color:#808080">↑ 上昇点：第一印象 — 出生時刻未入力</h3><p>出生時刻を入れると上昇点（アセンダント）を算出します。</p></div>`}
+    <div class="card hi" style="cursor:pointer;transition:box-shadow 0.2s;" onmouseenter="highlightPlanet('太陽',true);this.style.boxShadow='0 0 12px rgba(201,147,58,0.3)'" onmouseleave="highlightPlanet('太陽',false);this.style.boxShadow=''"><h3>☉ 太陽星座：あなたの本質 — ${sunSign.n}</h3><p>${(sunCore(sunSign.n) + "。").replace(/([。？！])。$/, "$1")}</p></div>
+    <div class="card" style="cursor:pointer;transition:box-shadow 0.2s;" onmouseenter="highlightPlanet('月',true);this.style.boxShadow='0 0 12px rgba(176,200,224,0.4)'" onmouseleave="highlightPlanet('月',false);this.style.boxShadow=''"><h3 style="color:#b0c8e0">☽ 月星座：家での自分 — ${SIGNS[signOf(d.moonLon)].n}</h3><p>${(moonCore(SIGNS[signOf(d.moonLon)].n) + "。").replace(/([。？！])。$/, "$1")}</p>${d.moonDay && d.moonDay.signChanges ? `<p style="font-size:14px; color:var(--muted); margin-top:8px;">※ この日は月が${SIGNS[signOf(d.moonDay.start)].n}から${SIGNS[signOf(d.moonDay.end)].n}へ移る日です。生まれた時刻が分からないので正午の位置（${SIGNS[signOf(d.moonLon)].n}）で読んでいます。時刻を入れると、どちらの月か決まります。</p>` : ""}</div>
+    ${ascTheme ? `<div class="card" style="cursor:pointer;transition:box-shadow 0.2s;" onmouseenter="highlightPlanet('ASC',true);this.style.boxShadow='0 0 12px rgba(144,112,160,0.4)'" onmouseleave="highlightPlanet('ASC',false);this.style.boxShadow=''"><h3 style="color:#9070a0">↑ 上昇点：第一印象 — ${SIGNS[signOf(d.ascLon)].n}</h3><p>${(ascCore(SIGNS[signOf(d.ascLon)].n) + "。").replace(/([。？！])。$/, "$1")}</p>${d.geoTentative ? `<p style="font-size:14px; color:var(--muted); margin-top:8px;">※ 出生地を選んでいないので、日本の中央（北緯35°・東経135°）で仮に出しています。都道府県を選ぶと数度変わり、星座やハウスが変わることもあります。</p>` : ""}</div>` : `<div class="card"><h3 style="color:#808080">↑ 上昇点：第一印象 — 出生時刻未入力</h3><p>出生時刻を入れると上昇点（アセンダント）を算出します。</p></div>`}
 
     <div class="section-title">10天体の個別解釈</div>
     <div class="two-col">${individualReadings}</div>
@@ -3716,7 +3733,7 @@ function renderWest(){
         summaryHtml += '<div style="padding:12px;background:#fdf0e8;border-radius:6px;"><strong style="color:#c09040;">注意点</strong><p style="font-size:14px;margin:6px 0 0;line-height:1.7;">葛藤がないと「このままでいいか」と現状維持に流れやすい。転職・引越しなど外からの刺激が成長のトリガーになる。</p></div>';
         summaryHtml += '</div>';
       } else if (hasTense && hasHarmony) {
-        summaryHtml += `<p style="font-size:15px;line-height:1.8;margin-bottom:12px;">調和系（合・三分・六分）が<strong>${harmonyCount}個</strong>、緊張系（四分・衝）が<strong style="color:#c04030;">${tenseCount}個</strong>。才能の流れと成長の課題の両方を持つバランス型です。</p>`;
+        summaryHtml += `<p style="font-size:15px;line-height:1.8;margin-bottom:12px;">調和系（合・三分・六分）が<strong>${harmonyCount}個</strong>、緊張系（四分・衝）が<strong style="color:#c04030;">${tenseCount}個</strong>。${harmonyCount >= tenseCount * 2 ? "才能の流れが中心の配置です" : tenseCount > harmonyCount ? "葛藤を力に変えていく配置です" : "才能の流れと成長の課題の両方を持つ配置です"}。</p>`;
       } else if (hasTense && !hasHarmony) {
         summaryHtml += `<p style="font-size:15px;line-height:1.8;margin-bottom:12px;">緊張系（四分・衝）が<strong style="color:#c04030;">${tenseCount}個</strong>で調和系がありません。内面の葛藤が強いですが、それが成長と変革の原動力になります。</p>`;
       }
@@ -3767,7 +3784,7 @@ function renderWest(){
       </div>
     </div>
 
-    <div class="note">※ 太陽位置は±0.5°、月は±1°、外惑星は±3-8°程度の概算です。アスペクトのオーブ（許容誤差）は6°で判定しています。</div>
+    <div class="note">※ 天体の位置は精密天文暦（Swiss Ephemeris）の毎日の値から出しています（太陽・月で約0.001°）。生まれた時刻が無いときは正午の位置なので、月は最大で約7°ずれます。アスペクトのオーブ：合・衝8°、三分・四分6°、六分5°以内で判定しています。</div>
   `}
 `;
 }
@@ -4066,13 +4083,13 @@ function renderShichu(){
   const gg = calcGuardianGod(d);
   const guardianHtml = `
     <div class="section-title">守護神法 — 命式のバランス</div>
-    <div style="font-size:15px; color:var(--muted); margin-bottom:12px; line-height:1.7;">日主（あなた自身）の力が強いか弱いかを数値で判定し、バランスを取るための「守護神」（開運の五行）を特定します。</div>
+    <div style="font-size:15px; color:var(--muted); margin-bottom:12px; line-height:1.7;">日主（あなた自身）の力が強いか弱いかを、月令（生まれ月の力）を最も重く見て判定し、バランスを取るための「守護神」（開運の五行）を特定します。助ける力が半分以上なら身強、35%未満なら身弱、その間が中和。月令も通根も無いときは身弱とします。</div>
     <div class="card hi" style="margin-bottom:12px;">
       <h3 style="margin-bottom:8px;">日主の強弱：${gg.strength}</h3>
       <div style="font-size:15px; line-height:1.8; margin-bottom:10px;">${gg.strengthDesc}</div>
-      <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">支援力 ${gg.supportPoints.toFixed(1)} / 全体 ${gg.totalPoints.toFixed(1)}（${(gg.ratio*100).toFixed(0)}%）${gg.hasMonthSupport ? " ＋月令あり" : ""}</div>
+      <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">助ける力 ${(gg.ratio*100).toFixed(0)}%／月令${gg.hasMonthSupport ? "あり（生まれ月が日主を助ける）" : "なし"}／通根${gg.roots ? gg.roots + "箇所" : "なし"}${d.hourKnown ? "" : "（時柱を除いた仮の判定）"}</div>
       <div style="background:#e8e4dc; border-radius:4px; height:10px; margin-bottom:12px;">
-        <div style="background:${gg.ratio>=0.55?'#c9933a':gg.ratio>=0.4?'#4a8c50':'#5090c0'}; height:100%; border-radius:4px; width:${(gg.ratio*100).toFixed(0)}%;"></div>
+        <div style="background:${gg.strength==='身強'?'#c9933a':gg.strength==='中和'?'#4a8c50':'#5090c0'}; height:100%; border-radius:4px; width:${(gg.ratio*100).toFixed(0)}%;"></div>
       </div>
       ${gg.guardian ? `<div style="padding:10px 12px; background:#f0f8f0; border-radius:6px; margin-bottom:8px;">
         <strong style="color:#4a8c50;">守護神（開運の五行）：${gg.guardian}</strong><br>
@@ -4195,14 +4212,11 @@ function renderShichu(){
       <p><strong style="color:var(--gold)">本質</strong>: ${dayMasterTheme(dayStem).split("。")[0]}（日主${dayStem}＝${dayEl}）。
       <br><strong style="color:var(--gold)">バランス</strong>: ${max>=4 ? `${maxEl}が${max}と多め（${({"木":"考えすぎ注意","火":"焦り注意","土":"頑固注意","金":"批判的になりすぎ注意","水":"堂々巡り注意"})[maxEl]}）` : `比較的バランスが取れている`}。${min===0 ? `${minEl}がゼロ（意識的に補うと◎）` : `${minEl}が少なめ`}。
       <br><strong style="color:var(--gold)">日主の強さ</strong>: ${(() => {
-        const tsuukonCount = d.pillars.filter(p => (ZOUKAN[p.branch]||[]).some(s => STEM_EL[STEMS.indexOf(s)] === dayEl)).length;
-        return tsuukonCount >= 3 ? `通根${tsuukonCount}箇所＝日主がとても強い。自分の意志を貫く力がある反面、周囲と衝突しやすい。`
-          : tsuukonCount === 2 ? `通根${tsuukonCount}箇所＝日主がしっかりしている。芯があり、ぶれにくい。`
-          : tsuukonCount === 1 ? `通根${tsuukonCount}箇所＝日主はやや弱め。周囲の影響を受けやすいが、柔軟に対応できる。`
-          : `通根なし＝日主が弱い。自分の軸を持ちにくいが、環境に溶け込む適応力がある。`;
+        // 結論は下の「守護神法」と同じ判定を使う
+        return `${gg.strength}（月令${gg.hasMonthSupport ? "あり" : "なし"}・通根${gg.roots ? gg.roots + "箇所" : "なし"}・助ける力${(gg.ratio*100).toFixed(0)}%）。${gg.strengthDesc}`;
       })()}
-      ${currentDu ? `<br><strong style="color:var(--gold)">今（${currentDu.startAge}〜${currentDu.endAge-1}歳）</strong>: ${dayunTheme(dayStem, currentDu.stem).split("。")[0]}。` : ""}</p>
-      ${(prevDu || currentDu || nextDu) ? `
+      ${!dayunDirKnown(d) ? `<br><strong style="color:var(--gold)">10年ごとの運</strong>: 性別を選ぶと出ます（大運の向きが性別で決まるため）。` : currentDu ? `<br><strong style="color:var(--gold)">今（${currentDu.startAge}〜${currentDu.endAge-1}歳）</strong>: ${dayunTheme(dayStem, currentDu.stem).split("。")[0]}。` : ""}</p>
+      ${dayunDirKnown(d) && (prevDu || currentDu || nextDu) ? `
       <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
         <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">— 人生の時間軸（大運10年周期）</div>
         ${prevDu ? `<div style="font-size:14px; color:#888; line-height:1.8;">◀ ${prevDu.startAge}〜${prevDu.endAge-1}歳：${dayunTheme(dayStem, prevDu.stem).split("。")[0]}（${tenGod(dayStem, prevDu.stem)}）</div>` : ""}
@@ -4333,7 +4347,7 @@ function wuxingBalance(wx, dayEl){
     advice = `<strong style="color:#c9933a">${weak.join("・")}</strong>が少なめです。<br>`;
     weak.forEach(w => { advice += `<br>◆ ${w}を補うには → ${howTo[w]}`; });
   } else {
-    advice = `五行のバランスは比較的整っています。`;
+    advice = max >= 4 ? `足りない五行はありません。` : `五行のバランスは比較的整っています。`;
   }
 
   if (max >= 4) {
@@ -4347,16 +4361,16 @@ function wuxingBalance(wx, dayEl){
   }
 
   // ゼロの五行が大運で入る時期を探す
-  if (min === 0 && currentData) {
+  if (min === 0 && currentData && dayunDirKnown(currentData)) {
     const dayun = calcDayun(currentData);
     const currentAge = getCurrentAge(currentData.y, currentData.m, currentData.d);
     weak.forEach(w => {
       const found = dayun.find(du => {
         const stemEl = STEM_EL[STEMS.indexOf(du.stem)];
         const branchEl = BRANCH_EL[BRANCHES.indexOf(du.branch)];
-        return (stemEl === w || branchEl === w) && du.startAge > currentAge;
+        return stemEl === w || branchEl === w;
       });
-      if (found) {
+      if (found && found.startAge > currentAge) {
         const stemEl = STEM_EL[STEMS.indexOf(found.stem)];
         const branchEl = BRANCH_EL[BRANCHES.indexOf(found.branch)];
         advice += `<div style="background:#f0f8f0; border-radius:6px; padding:12px 16px; margin-top:12px;">`;
@@ -4526,23 +4540,18 @@ function calcGuardianGod(d) {
   const dayStem = d.day.stem;
   const dayEl = STEM_EL[STEMS.indexOf(dayStem)];
 
-  // 五行ポイント計算（天干1.0、蔵干は本気1.0/中気0.5/余気0.3）
+  // 五行ポイント計算。日主自身は数えず、周りの7字がどれだけ日主を助けるかを見る。
+  // 重みは柱の位置で変える：月支（月令）がいちばん重く、日主に近い字ほど重い。地支の重みは蔵干（本気1.0/中気0.5/余気0.3）に分ける
+  // 旧版は8字を同じ重みで足していて、月令を計算しても強弱に入れておらず、日主自身も「助ける力」に入れていた（2026-12-23）
   const elPoints = {木:0, 火:0, 土:0, 金:0, 水:0};
-
-  // 天干4つ
+  const POS = { 年柱: [8, 4], 月柱: [12, 40], 日柱: [0, 12], 時柱: [12, 12] };
+  let roots = 0;   // 通根：日主と同じ五行が蔵干にある地支の数
   d.pillars.forEach(p => {
-    const el = STEM_EL[STEMS.indexOf(p.stem)];
-    elPoints[el] += 1.0;
-  });
-
-  // 蔵干
-  d.pillars.forEach(p => {
-    const zk = ZOUKAN[p.branch] || [];
-    zk.forEach((s, i) => {
-      const el = STEM_EL[STEMS.indexOf(s)];
-      const weight = i === 0 ? 1.0 : i === 1 ? 0.5 : 0.3;
-      elPoints[el] += weight;
-    });
+    const [ws, wb] = POS[p.label] || [0, 0], zk = ZOUKAN[p.branch] || [], zw = [1.0, 0.5, 0.3];
+    elPoints[STEM_EL[STEMS.indexOf(p.stem)]] += ws;
+    const sum = zk.reduce((t, _, i) => t + zw[i], 0);
+    zk.forEach((s, i) => { elPoints[STEM_EL[STEMS.indexOf(s)]] += wb * zw[i] / sum; });
+    if (zk.some(s => STEM_EL[STEMS.indexOf(s)] === dayEl)) roots++;
   });
 
   // 月令判定（月支の蔵干本気が日主を生じるか）
@@ -4556,14 +4565,18 @@ function calcGuardianGod(d) {
   const supportEl = [dayEl, GEN_MAP[dayEl]];
   const supportPoints = supportEl.reduce((sum, el) => sum + elPoints[el], 0);
   const totalPoints = Object.values(elPoints).reduce((a,b) => a+b, 0);
-  const ratio = supportPoints / totalPoints;
+  const ratio = Math.round(supportPoints / totalPoints * 100) / 100;   // 画面に出す%と同じ値で判定する
 
   // 強弱判定
   let strength, strengthDesc;
-  if (ratio >= 0.55) {
+  // 根も月令も無い日主は、助ける五行が多くても受け止める土台が無いので身弱とする
+  if (!roots && !hasMonthSupport) {
+    strength = "身弱";
+    strengthDesc = "日主の力が弱め。周囲の影響を受けやすいが、環境に溶け込む適応力がある。";
+  } else if (ratio >= 0.5) {
     strength = "身強";
     strengthDesc = "日主の力が強い。自分の意志を貫く力がある反面、周囲と衝突しやすい。";
-  } else if (ratio >= 0.4) {
+  } else if (ratio >= 0.35) {
     strength = "中和";
     strengthDesc = "日主のバランスが取れている。柔軟に対応できる。";
   } else {
@@ -4600,7 +4613,7 @@ function calcGuardianGod(d) {
     enemyDesc = `${enemy}は日主を抑えるため忌神。${enemy}の年や大運ではプレッシャーが増す。`;
   }
 
-  return { elPoints, supportPoints, totalPoints, ratio, strength, strengthDesc, guardian, guardianDesc, enemy, enemyDesc, hasMonthSupport };
+  return { elPoints, supportPoints, totalPoints, ratio, strength, strengthDesc, guardian, guardianDesc, enemy, enemyDesc, hasMonthSupport, roots };
 }
 
 function dayMasterTheme(stem){
@@ -4722,7 +4735,7 @@ function renderZiwei(){
         <span class="loc">${BRANCHES[branchIdx]}宮</span>
       </div>
       <div class="stars">主星：${starText}</div>
-      <div class="expl">${mainS.length ? mainS.map(s => palaceExpl(pname, s)).filter((x, i, a) => a.indexOf(x) === i).join(" ") : palaceExpl(pname)}</div>
+      <div class="expl">${mainS.length ? mainS.map(s => palaceExpl(pname, s)).filter((x, i, a) => a.indexOf(x) === i).join(" ") : (() => { const m = zwMainOf(starDistrib, branchIdx); return m.st.length ? "向かいの宮の" + m.st.join("・") + "を借りて読む。" + m.st.map(s => palaceExpl(pname, s)).filter((x, i, a) => a.indexOf(x) === i).join(" ") : palaceExpl(pname); })()}</div>
     </div>`;
   }).join("");
 
@@ -4734,7 +4747,7 @@ function renderZiwei(){
     const nxt = !cur && currentAge >= du.startAge-5 && currentAge < du.startAge;
     const stars = (starDistrib[du.branchIdx]||[]);
     const starsText = stars.join("・") || "無主星";
-    const detail = palaceExpl(du.palaceName, stars[0]);
+    const duM = zwMainOf(starDistrib, du.branchIdx), detail = (duM.borrow && duM.st.length ? "向かいの宮の" + duM.st.join("・") + "を借りて読む。" : "") + palaceExpl(du.palaceName, duM.st[0]);
     const id = `zw-dayun-${idx}`;
     // 大限四化：この大限の干からSIHUA_TABLEで四化を算出
     // d.ziweiDistribから配置済み星を取得してunplacedを判定
@@ -4815,36 +4828,40 @@ function renderZiwei(){
     ${introCard("ziwei")}
     ${compatHeader("ziwei")}
     ${lateZiCard(2)}
-    ${d.hourKnown ? "" : `<div class="card" style="margin-bottom:20px; border-color:var(--gold); background:#fdf6e8;">
+    ${d.hourKnown || !(currentMode === "compat" && dataB) ? "" : `<div class="card" style="margin-bottom:20px; border-color:var(--gold); background:#fdf6e8;">
       <p style="font-size:16px; line-height:1.8;"><strong style="color:var(--gold);">この命盤は仮のものです。</strong>紫微斗数の命宮は、生まれた時刻（2時間ごと）で決まります。時刻が分からないので、正午（午の刻）に生まれたとして並べています。命宮・十二宮の星・大限（10年ごとの運）は、生まれた時刻を入れると正しい形になります。羅占盤タイプの判定には、命宮は使っていません。</p>
     </div>`}
     ${currentMode === "compat" && dataB ? ziweiCompatContent : `<div class="card hi" style="margin-bottom:20px;">
       <h3>✦ あなたの紫微斗数 — ひとことで言うと</h3>
       <p>${(() => {
-        const lifeStar = lifeStars[0] || "";
+        // 命宮も十二宮の星も生まれた時刻で決まる。時刻が無いときに正午の仮の値で「トップに立つ運」などと言い切らない
+        if (!d.hourKnown) return `性格・仕事・お金・時期の読みは、<strong>生まれた時刻を入れると出ます</strong>。紫微斗数は、12の宮に入る星が生まれた時刻（2時間ごと）で変わる占いです。` +
+          `<br><strong style="color:var(--gold)">時刻が無くても決まること</strong>: 生まれ年の干（${(d.ziweiYear || d.year).stem}）から、${(d.sihua || []).map(sh => sh.star + "が" + sh.type).join("、")}。どの宮で働くかは時刻しだいです。` +
+          `<br>下の命盤は、正午に生まれたとした仮のものです。`;
+        const lifeM = zwMainOf(starDistrib, lifeIdx), lifeStar = lifeM.st[0] || "";
         const workBranch = (lifeIdx-8+12)%12;
         const moneyBranch = (lifeIdx-4+12)%12;
-        const workStar = (starDistrib[workBranch]||["無主星"])[0];
-        const moneyStar = (starDistrib[moneyBranch]||["無主星"])[0];
+        const workM = zwMainOf(starDistrib, workBranch), workStar = workM.st[0];
+        const moneyM = zwMainOf(starDistrib, moneyBranch), moneyStar = moneyM.st[0];
+        const lent = m => m.borrow ? `（主星が無いので、向かいの宮の${m.st.join("・")}を借りて読む）` : "";
         const lifeDesc = palaceExpl("命宮", lifeStar).split("。")[0];
         const workDesc = palaceExpl("官禄宮", workStar).split("。")[0];
         const moneyDesc = palaceExpl("財帛宮", moneyStar).split("。")[0];
-        let summary = `<strong style="color:var(--gold)">性格</strong>: 命宮${BRANCHES[lifeIdx]}（${(BRANCH_PALACE_MEANING[lifeIdx]||"").replace(/.*＝/,"")}）に${lifeStar||"無主星"}。${lifeDesc}。`;
-        summary += `<br><strong style="color:var(--gold)">仕事</strong>: ${workDesc}。`;
-        summary += `<br><strong style="color:var(--gold)">お金</strong>: ${moneyDesc}。`;
-        if (currentDu) {
-          const duStar = (starDistrib[currentDu.branchIdx]||["無主星"])[0];
-          const duDesc = palaceExpl(currentDu.palaceName, duStar).split("。")[0];
+        let summary = `<strong style="color:var(--gold)">性格</strong>: 命宮${BRANCHES[lifeIdx]}（${(BRANCH_PALACE_MEANING[lifeIdx]||"").replace(/.*＝/,"")}）に${lifeM.borrow ? "主星なし" : lifeStar}。${lifeDesc}${lent(lifeM)}。`;
+        summary += `<br><strong style="color:var(--gold)">仕事</strong>: ${workDesc}${lent(workM)}。`;
+        summary += `<br><strong style="color:var(--gold)">お金</strong>: ${moneyDesc}${lent(moneyM)}。`;
+        if (currentDu && dayunDirKnown(d)) {
+          const duDesc = zwDuDesc(starDistrib, currentDu);
           summary += `<br><strong style="color:var(--gold)">今（${currentDu.startAge}〜${currentDu.endAge-1}歳）</strong>: ${duDesc}。`;
         }
         return summary;
       })()}</p>
-      ${(prevDuZw || currentDu || nextDuZw) ? `
+      ${d.hourKnown && dayunDirKnown(d) && (prevDuZw || currentDu || nextDuZw) ? `
       <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
         <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">— 人生の時間軸（大限10年周期）</div>
-        ${prevDuZw ? `<div style="font-size:14px; color:#888; line-height:1.8;">◀ ${prevDuZw.startAge}〜${prevDuZw.endAge-1}歳：${prevDuZw.palaceName}（${(starDistrib[prevDuZw.branchIdx]||["無主星"])[0]}）— ${palaceExpl(prevDuZw.palaceName, (starDistrib[prevDuZw.branchIdx]||[])[0]).split("。")[0]}</div>` : ""}
-        ${currentDu ? `<div style="font-size:15px; color:var(--gold); font-weight:600; line-height:1.8; padding:4px 8px; background:#f8f0e0; border-radius:4px; margin:4px 0;">● ${currentDu.startAge}〜${currentDu.endAge-1}歳：${currentDu.palaceName}（${(starDistrib[currentDu.branchIdx]||["無主星"])[0]}）← いま</div>` : ""}
-        ${nextDuZw ? `<div style="font-size:14px; color:#888; line-height:1.8;">▶ ${nextDuZw.startAge}〜${nextDuZw.endAge-1}歳：${nextDuZw.palaceName}（${(starDistrib[nextDuZw.branchIdx]||["無主星"])[0]}）— ${palaceExpl(nextDuZw.palaceName, (starDistrib[nextDuZw.branchIdx]||[])[0]).split("。")[0]}</div>` : ""}
+        ${prevDuZw ? `<div style="font-size:14px; color:#888; line-height:1.8;">◀ ${prevDuZw.startAge}〜${prevDuZw.endAge-1}歳：${prevDuZw.palaceName}（${zwDuLabel(starDistrib, prevDuZw)}）— ${zwDuDesc(starDistrib, prevDuZw)}</div>` : ""}
+        ${currentDu ? `<div style="font-size:15px; color:var(--gold); font-weight:600; line-height:1.8; padding:4px 8px; background:#f8f0e0; border-radius:4px; margin:4px 0;">● ${currentDu.startAge}〜${currentDu.endAge-1}歳：${currentDu.palaceName}（${zwDuLabel(starDistrib, currentDu)}）← いま</div>` : ""}
+        ${nextDuZw ? `<div style="font-size:14px; color:#888; line-height:1.8;">▶ ${nextDuZw.startAge}〜${nextDuZw.endAge-1}歳：${nextDuZw.palaceName}（${zwDuLabel(starDistrib, nextDuZw)}）— ${zwDuDesc(starDistrib, nextDuZw)}</div>` : ""}
       </div>` : ""}
     </div>
     <div class="section-title">命盤基本情報</div>
@@ -5026,6 +5043,14 @@ function zwStarExpl(star){
   };
   return m[star] || "";
 }
+// 支 bi の宮の主星（14星）。無ければ向かいの宮から借りる（借星）。副星を主星の代わりに読まない
+function zwMainOf(distrib, bi){
+  const own = ((distrib || {})[bi] || []).filter(s => ZW_LIFE[s]);
+  if (own.length) return { st: own, borrow: false };
+  return { st: ((distrib || {})[(bi + 6) % 12] || []).filter(s => ZW_LIFE[s]), borrow: true };
+}
+function zwDuLabel(distrib, du){ const m = zwMainOf(distrib, du.branchIdx); return m.borrow ? "主星なし・向かいの" + m.st.join("・") : m.st.join("・"); }
+function zwDuDesc(distrib, du){ return palaceExpl(du.palaceName, zwMainOf(distrib, du.branchIdx).st[0]).split("。")[0]; }
 function palaceExpl(name, starName){
   // 星が入っている場合、宮×星の具体的な意味を返す
   if (starName) {
@@ -5870,7 +5895,7 @@ function renderNumerology(){
     </div>
 
     <div class="section-title">バースデーナンバー ${n.birthday} — 生まれ持った才能</div>
-    <div style="font-size:14px; color:var(--muted); margin-bottom:12px; line-height:1.7;">${d.d}日生まれ → ${String(d.d).split("").join(" + ")} = ${String(d.d).split("").reduce((a,b)=>a+Number(b),0)}${String(d.d).split("").reduce((a,b)=>a+Number(b),0) !== n.birthday ? " → "+n.birthday : ""}。誕生日の日にちだけを還元した数で、ライフパスを補助する「隠れた才能」を示します。</div>
+    <div style="font-size:14px; color:var(--muted); margin-bottom:12px; line-height:1.7;">${d.d}日生まれ → ${d.d > 9 ? String(d.d).split("").join(" + ") + " = " : ""}${String(d.d).split("").reduce((a,b)=>a+Number(b),0)}${String(d.d).split("").reduce((a,b)=>a+Number(b),0) !== n.birthday ? " → "+n.birthday : ""}。誕生日の日にちだけを還元した数で、ライフパスを補助する「隠れた才能」を示します。</div>
     <div class="card">
       <p><strong style="color:var(--gold); font-size:24px;">${n.birthday}</strong>　${(NUMEROLOGY_MEANINGS[n.birthday]||{}).title||""}。${(NUMEROLOGY_MEANINGS[n.birthday]||{desc:""}).desc.split("。")[0]}。</p>
       ${BD_MORE[n.birthday] ? `<p style="margin-top:10px;">${BD_MORE[n.birthday]}</p>` : ""}
@@ -8588,7 +8613,7 @@ function renderConsult(){
   ];
 
   let html = `
-    <div class="section-title">${currentMode === "compat" && dataB ? "相性総合" : "総合鑑定"}</div>
+    <div class="section-title">${currentMode === "compat" && dataB ? "二人の羅占盤タイプ" : "総合鑑定"}</div>
     ${currentMode === "compat" && dataB ? "" : `<div class="rs-cats rs-cats-${consultCategory}" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:24px; max-width:480px; margin-left:auto; margin-right:auto;">
       ${cats.map(c => `<button onclick="setConsultCategory('${c.id}')" style="
         padding:10px 4px; border-radius:4px; font-family:inherit; font-size:14px; cursor:pointer; transition:all 0.2s; white-space:nowrap;
@@ -11129,8 +11154,6 @@ function renderConsult(){
       <div style="text-align:center; display:${window.RSynth && RSynth.summaryConsultHtml ? "none" : "block"};">
         <button onclick="exportForAI()" style="display:block; width:100%; padding:14px 32px; background:transparent; color:var(--gold); border:2px solid var(--gold); border-radius:6px; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; letter-spacing:1px;">AI鑑定用スクリプトをコピー</button>
         <div id="export-msg" style="display:none; font-size:13px; color:var(--gold); margin-top:8px;">✓ コピーしました</div>
-        <div style="margin-top:12px; display:none;"><button onclick="requestDirectAI()" class="ai-direct-btn" style="display:block; width:100%; padding:14px 32px; background:var(--gold); color:#fff; border:2px solid var(--gold); border-radius:6px; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; letter-spacing:1px; box-shadow:inset 0 0 0 2px rgba(255,255,255,0.3);">✦ AIに直接鑑定してもらう</button></div>
-        <div id="ai-direct-result" style="display:none; margin-top:16px; padding:20px; background:rgba(139,105,20,0.05); border-radius:8px; text-align:left;"><div id="ai-direct-loading" style="text-align:center; color:var(--gold); font-size:14px;">鑑定中... 詳しく観ていますので2分ほどお待ちください。</div><div id="ai-direct-text" style="font-size:15px; color:var(--text); line-height:1.9; white-space:pre-wrap;"></div></div>
       </div>
     </div>
     `;
@@ -11599,7 +11622,7 @@ function buildMeibanSummary(sideKey){
   const dayThemeShort = dayMasterTheme(d.day.stem).split("。")[0];
   const currentDuTheme = currentDu ? dayunTheme(d.day.stem, currentDu.stem).split("。")[0] : "";
   const nextDuTheme = nextDu ? dayunTheme(d.day.stem, nextDu.stem).split("。")[0] : "";
-  const currentZwExpl = currentZwDu ? palaceExpl(currentZwDu.palaceName, (d.ziweiDistrib ? (d.ziweiDistrib[currentZwDu.branchIdx] || [])[0] : null)).split("。")[0] : "";
+  const currentZwExpl = currentZwDu ? zwDuDesc(d.ziweiDistrib, currentZwDu) : "";
   const lifeStarExpl = lifeStars[0] ? zwStarExpl(lifeStars[0]).split("。")[0] : "";
   const centerStarExpl = JUSSHU_EXPL[sm.stars.center].split("。")[0];
   const lpTitle = (NUMEROLOGY_MEANINGS[n.lifePath]||{}).title || "";
@@ -11646,7 +11669,7 @@ function exportForAI(){
       <div style="background:#faf8f4; border-radius:12px; padding:32px; max-width:440px; margin:20px; box-shadow:0 8px 32px rgba(0,0,0,0.3);">
         <h3 style="font-size:18px; color:#2c2418; margin-bottom:16px; font-weight:700;">個人情報に関するご注意</h3>
         <p style="font-size:15px; color:#4a4030; line-height:1.8; margin-bottom:12px;">
-          羅占盤はお客様の生年月日等の情報を外部に送信・保存していません。すべての計算はブラウザ内で完結しています。
+          羅占盤は、生年月日・出生時刻・出生地を外部に送信しません。計算はすべてブラウザの中で行います。使われ方を知るため、タイプの判定結果・使った機能・ブラウザの種類だけを記録しています。
         </p>
         <p style="font-size:15px; color:#4a4030; line-height:1.8; margin-bottom:24px;">
           ただし、AI鑑定用スクリプトには生年月日・出生時刻・出生地が含まれます。コピーした内容をAIサービスに貼り付ける際の個人情報の取り扱いは、ご使用になるAIサービスのプライバシーポリシーに依存します。
@@ -11689,42 +11712,6 @@ function doExportCopy(){
     document.body.appendChild(close);
     ta.select();
   });
-}
-
-// ── AI直接鑑定機能 ──
-async function requestDirectAI() {
-  if (!currentData) return;
-  const btn = document.querySelector('[onclick="requestDirectAI()"]');
-  if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed'; }
-  document.querySelectorAll('.ai-direct-btn').forEach(b => { b.disabled = true; b.style.opacity = '0.5'; b.style.cursor = 'not-allowed'; });
-  const resultDiv = document.getElementById('ai-direct-result');
-  const loadingDiv = document.getElementById('ai-direct-loading');
-  const textDiv = document.getElementById('ai-direct-text');
-  
-  resultDiv.style.display = 'block';
-  loadingDiv.style.display = 'block';
-  textDiv.textContent = '';
-  
-  const prompt = (currentMode === "compat" && dataB) ? buildCompatExportText() : buildExportText();
-  
-  try {
-    const res = await fetch('https://quiet-snowflake-ea62.number0190.workers.dev', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt })
-    });
-    
-    if (!res.ok) {
-      throw new Error('API error: ' + res.status);
-    }
-    
-    const data = await res.json();
-    loadingDiv.style.display = 'none';
-    textDiv.textContent = data.text;
-  } catch (e) {
-    loadingDiv.style.display = 'none';
-    textDiv.textContent = '鑑定に失敗しました。しばらく経ってからもう一度お試しください。\n(' + e.message + ')';
-  }
 }
 
 // ── SNSシェア機能（画像＋テキスト＋URL一括）──
@@ -12251,6 +12238,6 @@ function triggerDownload(canvas, typeName) {
   }
 })();
 </script>
-<div style="text-align:center; padding:8px 0; font-size:11px; color:#aaa; letter-spacing:1px;">v1.0.0</div>
+<div style="text-align:center; padding:8px 0; font-size:11px; color:#aaa; line-height:1.8;">生年月日・出生時刻・出生地は外部に送信しません。使われ方を知るため、タイプの判定結果・使った機能・ブラウザの種類だけを記録しています。<br>v1.0.0</div>
 </body>
 </html>
