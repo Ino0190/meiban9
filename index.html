@@ -754,6 +754,37 @@ a.rs-go:hover{color:#6a4e10}
   .rs-sq{display:block;margin:0 0 6px}
   .rs-sq small{display:block;margin-left:0;white-space:nowrap}
 }
+
+/* 結果画面を短くする（まず答え、あとは畳む） */
+.rs-top3{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0}
+.rs-top3 li{font-size:15px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:3px 10px;background:var(--surface)}
+.rs-cand{font-size:14px;line-height:1.7;color:var(--muted);margin:10px 0 0}
+.rs-cand b{color:var(--text)}
+.rs-cand button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;padding:6px 8px;cursor:pointer}
+.rs-ai-top{max-width:960px;margin:0 auto 24px;text-align:center}
+.rs-ai-top>.rs-share{width:100%;max-width:480px;padding:15px 12px;font-size:17px}
+.rs-ai-top p{font-size:14px;line-height:1.7;color:var(--muted);margin:8px 0 0}
+.rs-ai-top p button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;padding:6px;cursor:pointer}
+.rs-cats-summary{display:none !important}
+.qe-compact .qe-note{display:none}
+.rs-hero .rs-share{white-space:nowrap;padding-left:8px;padding-right:8px;letter-spacing:0}
+.rs-hero .rs-actions{margin-top:14px}
+@media (max-width:768px){
+  .tabs{flex-wrap:nowrap;overflow-x:auto}
+  .rs-hero{grid-template-columns:104px 1fr;gap:16px;padding:16px;text-align:left;align-items:start}
+  .rs-img{width:104px !important;max-width:104px}
+  .rs-hero-txt{display:contents}
+  .rs-hero-txt>*{grid-column:1/-1;margin-top:0}
+  .rs-hero .rs-img-btn{grid-column:1;grid-row:1/span 4}
+  .rs-hero-txt>.rs-kicker,.rs-hero-txt>.rs-type,.rs-hero-txt>.rs-near,.rs-hero-txt>.rs-desc{grid-column:2}
+  .rs-hero{row-gap:6px}
+  .rs-hero .rs-para1{text-align:left;margin:6px 0 0;padding-top:10px}
+  .rs-ti-grid{gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+  .rs-ti{display:grid !important;grid-template-columns:5.5em 1fr auto;gap:8px;align-items:center;border:0 !important;border-radius:0 !important;border-bottom:1px solid var(--border) !important;padding:11px 12px !important;text-align:left}
+  .rs-ti:last-child{border-bottom:0 !important}
+  .rs-ti-k{font-size:14px !important}.rs-ti-v{font-size:15px !important;line-height:1.5}
+  .rs-ti-k,.rs-ti-v,.rs-ti-n{margin:0 !important}
+}
 </style>
 </head>
 <body>
@@ -972,7 +1003,7 @@ a.rs-go:hover{color:#6a4e10}
 
 <script src="lunar-data.js?v=2"></script>
 <script src="type-judge.js?v=14"></script>
-<script src="synthesis.js?v=27"></script>
+<script src="synthesis.js?v=28"></script>
 <script>
 /* ============ 共通定数 ============ */
 // GAS WebApp URL（デプロイ後にここを書き換え）
@@ -2282,7 +2313,7 @@ ${(() => {
     if (total === 0) return `  ${AXIS_NAMES[i]}: 判定材料なし（0票 対 0票）\n    → どちらの側のルールにも当てはまらなかった。タイプ名を出すために、年柱などの陰陽で仮に${AXIS_DISPLAY[winner]||winner}側としている。この軸は性格の根拠にしない。`;
     if (wv === lv) return `  ${AXIS_NAMES[i]}: 同点（${a.plus}票 対 ${a.minus}票）\n    → 同点なので、年柱などの陰陽で${AXIS_DISPLAY[winner]||winner}側としている。両方の面を持つと読む。${sysCount(i, winner, loser)}`;
     const pct = Math.round(wv / total * 100);
-    return `  ${AXIS_NAMES[i]}: ${AXIS_DISPLAY[winner]||winner}（判定ルールの票 ${wv} 対 ${lv}＝${pct}%。ルールが何個当てはまったかで、当たる確率ではない）\n    → ${AXIS_DISPLAY[winner]||winner}側に判定。${AXIS_DISPLAY[loser]||loser}側のルールも${lv}個当てはまっており、完全な一方向ではない。${sysCount(i, winner, loser)}`;
+    return `  ${AXIS_NAMES[i]}: ${AXIS_DISPLAY[winner]||winner}（判定の点数 ${wv} 対 ${lv}＝${pct}%。ルールごとに1〜3点の重みを付けた合計で、当たる確率ではない）\n    → ${AXIS_DISPLAY[winner]||winner}側に判定。${AXIS_DISPLAY[loser]||loser}側は${lv}点${lv ? "あり、完全な一方向ではない" : "で、反対の材料は無い"}。${sysCount(i, winner, loser)}`;
   }).join("\n");
 
   const myParts = tj.key.split("_");
@@ -2328,7 +2359,7 @@ ${neighborText}
 ◆ 16タイプの意味:
   このタイプ判定は9占術のデータから4軸（価値観/視野/役割/気質）×2極に投票し、
   各軸の多数決で決定しています。「能力の量」ではなく「指向の方向」を示します。
-  票は「判定ルールが何個当てはまったか」です。
+  点数は、当てはまった判定ルールの重み（1〜3点）の合計です。
   9つの占術は材料を共有しているので、独立した9つの証拠ではありません。
   四柱推命・算命学・九星気学は干支、西洋占星術とインド占星術は同じ天体の位置、紫微斗数と宿曜は旧暦の日を使います。
   同じ材料を別の方式で読んだ一致は、別の材料どうしの一致より弱い根拠として扱ってください。`;
@@ -8558,7 +8589,7 @@ function renderConsult(){
 
   let html = `
     <div class="section-title">${currentMode === "compat" && dataB ? "相性総合" : "総合鑑定"}</div>
-    ${currentMode === "compat" && dataB ? "" : `<div class="rs-cats" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:24px; max-width:480px; margin-left:auto; margin-right:auto;">
+    ${currentMode === "compat" && dataB ? "" : `<div class="rs-cats rs-cats-${consultCategory}" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:24px; max-width:480px; margin-left:auto; margin-right:auto;">
       ${cats.map(c => `<button onclick="setConsultCategory('${c.id}')" style="
         padding:10px 4px; border-radius:4px; font-family:inherit; font-size:14px; cursor:pointer; transition:all 0.2s; white-space:nowrap;
         ${consultCategory === c.id
@@ -9687,7 +9718,7 @@ function renderConsult(){
     // 冒頭のまとめ（タイプ・占術の一致・強み・今の時期）。詳しい説明はその下に畳んで置く
     try { html += buildSynthesisHtml(d); } catch (e) { console.warn("まとめの描画エラー:", e); }
     // 知りたいことから見る（仕事・お金・人間関係・健康・好き嫌い・迷ったときの結論を1行ずつ）
-    try { if (currentMode !== "compat") html += RSynth.topicIndexHtml(d); } catch (e) { console.warn("知りたいことの一覧の描画エラー:", e); }
+    
     // 聞きたいことから探す（問いの言葉で入って、答えのある場所へ飛ぶ。カードで占う問いはタロットへ）
     try { if (currentMode !== "compat") html += questionEntryHtml("result"); } catch (e) { console.warn("問いの一覧の描画エラー:", e); }
     html += `
@@ -11432,6 +11463,7 @@ function questionEntryHtml(place){
         <span class="qe-by qe-by-${x.by === "tarot" ? "t" : "m"}">${x.by === "tarot" ? "カードで占う" : "生年月日で占う"}</span>
         <span class="qe-note">${x.note}</span>
       </button>`).join("") + "</div>").join("");
+  if (place === "result") return `<details class="rs-fold" id="question-entry-result"><summary>別のことを聞く<span>気持ち・買い物・転職など、${QUESTIONS.length}の問いから選ぶ</span></summary><div class="rs-fold-body qe qe-compact"><div class="qe-grid">${body}</div></div></details>`;
   return `<section class="qe" id="question-entry-${place}">
     <h3 class="qe-h">聞きたいことから探す</h3>
     <p class="qe-lead">羅占盤は生年月日から、その人の持ち物と時期を読む占い（命術）です。相手の今の気持ちや、個別のことの可否は生年月日からは出ないので、その問いはカードに回します。押すと答えのある場所へ移ります。</p>
@@ -11498,7 +11530,7 @@ function askQuestion(i){
   if (Q.cat) setConsultCategory(Q.cat);
   if (Q.sel) {
     const el = document.querySelector("#tab10 " + Q.sel) || document.querySelector(Q.sel);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (el) { for (let p = el; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true; el.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }
 }
 

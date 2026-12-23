@@ -384,6 +384,36 @@
     return t ? { name: t.name, desc: t.desc, axis: AXIS_Q[best] } : null;
   }
 
+  // 結果画面の折りたたみ。見出しと1行の答えだけを見せ、中身は押した人にだけ出す
+  function foldHtml(title, sub, body, id) {
+    return '<details class="rs-fold"' + (id ? ' id="' + id + '"' : "") + "><summary>" + title + "<span>" + sub + '</span></summary><div class="rs-fold-body">' + body + "</div></details>";
+  }
+  // 出生時刻が不明のとき、2時間ごとの12通りで判定し直して、出やすいタイプを多い順に返す
+  function typeCandidates(d) {
+    if (d.tm === "known") return [];
+    const p2 = n => String(n).padStart(2, "0"), bd = d.y + "-" + p2(d.m) + "-" + p2(d.d), cnt = {};
+    for (let h = 0; h < 24; h += 2) {
+      const n = buildSynthesis(calcPersonData(bd, p2(h) + ":30", "known", d.sex, d.bp || "")).tj.type.name;
+      cnt[n] = (cnt[n] || 0) + 1;
+    }
+    return Object.keys(cnt).map(n => ({ name: n, n: cnt[n] })).sort((a, b) => b.n - a.n);
+  }
+  function candidateHtml(d, name) {
+    try {
+      const o = typeCandidates(d).filter(c => c.name !== name).slice(0, 2);
+      return o.length ? '<p class="rs-cand">生まれた時刻しだいで、<b>' + o.map(c => esc(c.name)).join("</b>か<b>") + '</b>の可能性もある<button type="button" onclick="RSynth.askTime()">時刻を入れる</button></p>' : "";
+    } catch (e) { console.warn("候補タイプの計算エラー:", e); return ""; }
+  }
+  function askTime() {
+    const el = document.querySelector("aside details, .sidebar details");
+    if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+  // 「支える側」の人に「統率力」を並べると矛盾して見えるので、言い方を役割の軸に合わせる
+  function traitView(x, tj) {
+    return x.id === "leadership" && tj.a3.winner === "参謀"
+      ? Object.assign({}, x, { label: "まとめる力", desc: "前に出るより、裏で方向を決めて人を動かす" }) : x;
+  }
+
   function buildSynthesisHtml(d) {
     const r = buildSynthesis(d);
     const t = r.type;
@@ -403,15 +433,8 @@
       (nb ? '<div class="rs-near" title="' + esc(nb.axis) + 'の軸が僅差">' + esc(nb.name) + "寄り</div>" : "") +
       '<div class="rs-desc">' + esc(t.desc) + "</div>" +
       (r.paradox.length && !/undefined/.test(r.paradox[0]) ? '<p class="rs-para1">' + esc(r.paradox[0]) + "</p>" : "") +
-      (() => { try { const A = archLines(r);
-        return '<div class="rs-arch"><div class="rs-arch-h">どう動く人か</div><dl>' +
-          ARCH_Q.map(([q, sub], i) => "<dt>" + q + "<span>" + sub + "</span></dt><dd>" + esc(A.lines[i]) + "</dd>").join("") +
-          '</dl><p class="rs-small">' + esc(A.note) + "</p></div>";
-      } catch (e) { console.warn("人格の4段の描画エラー:", e); return ""; } })() +
-      '<div class="rs-self"><div class="rs-self-h">あなたらしさ 3つ</div><ol>' +
-      r.top.map(x => "<li><b>" + x.label + "</b>　" + x.desc + "<small>" + x.n + "つの占術がそろって示す</small></li>").join("") +
-      "</ol></div>" +
-      (nb ? '<p class="rs-small">' + esc(nb.axis) + "の軸が僅差なので、" + esc(nb.name) + "（" + esc(nb.desc) + "）の顔も持っている。</p>" : "") +
+      candidateHtml(d, t.name) +
+      '<ul class="rs-top3">' + r.top.map(x => "<li>" + traitView(x, r.tj).label + "</li>").join("") + "</ul>" +
       (selfMode ? (() => { try { return typeChangeNote(r.tj, d); } catch (e) { console.warn("前のタイプとの比較でエラー:", e); return ""; } })() : "") +
       '<div class="rs-actions">' +
       '<button type="button" class="rs-share" onclick="shareTypeResult()">結果をシェア</button>' +
@@ -425,9 +448,24 @@
       try { h += todayHtml(d); } catch (e) { console.warn("今日の羅占盤の描画エラー:", e); }
     }
 
-    // ── 2.5 実はこれも近い／このタイプと相性がいいタイプ（自分モードだけ） ──
+    // ── 2.5 知りたいことの答え（1行ずつ・自分モードだけ） ──
+    if (selfMode) { try { h += topicIndexHtml(d); } catch (e) { console.warn("知りたいことの一覧の描画エラー:", e); } }
+
+    // ── 2.6 AIへの相談文のコピー（主役のボタン。中身の選択は下の「AIで深く読む」と共通） ──
+    if (selfMode) h += '<div class="rs-ai-top"><button type="button" class="rs-share" onclick="RSynth.copyConsult(' + SUM_I + ')">AIへの相談文をコピー</button>' +
+      '<p>ChatGPT・Claude・Geminiなどに貼ると、9つの占いを合わせて読んでくれます。<button type="button" onclick="RSynth.goConsult(' + SUM_I + ')">相談内容を選ぶ</button></p>' +
+      '<div id="rs-cmsg-top" class="rs-consult-msg" aria-live="polite"></div></div>';
+
+    // ── 2.7 どう動く人か（人格の4段）──畳む
+    try { const A = archLines(r);
+      h += foldHtml("どう動く人か", "動機・思考・行動・葛藤", '<div class="rs-arch"><dl>' +
+        ARCH_Q.map(([q, sub], i) => "<dt>" + q + "<span>" + sub + "</span></dt><dd>" + esc(A.lines[i]) + "</dd>").join("") +
+        '</dl><p class="rs-small">' + esc(A.note) + "</p></div>");
+    } catch (e) { console.warn("人格の4段の描画エラー:", e); }
+
+    // ── 2.8 近いタイプ・相性がいいタイプ（自分モードだけ）──畳む
     if (selfMode) {
-      try { h += otherTypesHtml(r.tj); } catch (e) { console.warn("近いタイプの描画エラー:", e); }
+      try { h += foldHtml("近いタイプ・相性がいいタイプ", "ほかの顔と、合う相手", otherTypesHtml(r.tj)); } catch (e) { console.warn("近いタイプの描画エラー:", e); }
     }
 
     // ── 3. なぜこのタイプ？（4つの軸と占術の一致・強みの内訳）──畳む
@@ -459,7 +497,7 @@
       }).join("") +
       "</div></section>";
     h += '<section class="rs-sec"><h3>あなたらしさ3つの内訳</h3><ol class="rs-traits">' +
-      r.top.map(x => '<li><div class="rs-trait-head"><b>' + x.label + '</b><span class="rs-n"><b>' + x.n + "</b>/9の占術</span></div>" +
+      r.top.map(x => traitView(x, r.tj)).map(x => '<li><div class="rs-trait-head"><b>' + x.label + '</b><span class="rs-n"><b>' + x.n + "</b>/9の占術</span></div>" +
         '<div class="rs-trait-desc">' + x.desc + "</div>" +
         '<div class="rs-axis-sys">' + dots(x.sys, "on") + '<span class="rs-names">' + names(x.sys) + "</span></div>" +
         (matNote(x.sys) ? '<p class="rs-small rs-count-note">' + matNote(x.sys) + "</p>" : "") + "</li>").join("") +
@@ -1091,6 +1129,9 @@
     return { text: lines.join("\n") };
   }
   function showMsg(i, s) {
+    // 総合の相談文は表のボタンからもコピーできるので、畳んだ中だけでなくボタンの下にも結果を出す
+    const top = i === SUM_I && document.getElementById("rs-cmsg-top");
+    if (top) { top.textContent = s; clearTimeout(top._t); top._t = setTimeout(() => { top.textContent = ""; }, 6000); }
     const m = document.getElementById("rs-cmsg-" + i);
     if (!m) return;
     m.textContent = s;
@@ -1109,6 +1150,7 @@
       const box = document.getElementById("rs-consult-" + i), old = box && box.querySelector(".rs-copy-fallback");
       if (old) old.remove();
       if (ta) ta.parentNode.insertBefore(wrap, document.getElementById("rs-cmsg-" + i));
+      const fold = box && box.closest("details"); if (fold) fold.open = true;
       const t2 = wrap.querySelector("textarea"); t2.focus(); t2.select();
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
@@ -1174,6 +1216,7 @@
   function goConsult(i) {
     const el = document.getElementById("rs-consult-" + i);
     if (!el) return;
+    const fold = el.closest("details"); if (fold) fold.open = true;
     const tabs = document.querySelector(".tabs");
     window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - (tabs ? tabs.getBoundingClientRect().bottom : 0) - 12, behavior: "smooth" });
   }
@@ -1192,7 +1235,7 @@
     return last && last.classList.contains("note") ? last : null;
   }
   function summaryConsultHtml() {
-    try { return consultHtml(SUM_I, SUM_SYS); } catch (e) { console.warn("総合鑑定の相談欄でエラー:", e); return ""; }
+    try { return '<details class="rs-fold rs-ai-fold" id="rs-ai-fold"><summary>AIで深く読む<span>相談文をコピーして、お使いのAIに貼る</span></summary><div class="rs-fold-body">' + consultHtml(SUM_I, SUM_SYS) + "</div></details>"; } catch (e) { console.warn("総合鑑定の相談欄でエラー:", e); return ""; }
   }
 
   // ===== 知りたいこと別に、9つの占術をまとめる（2026-10-19 井内さん「そういうのが９つの占いを総合的に判断してどう考えるのかを書いて欲しい」）=====
@@ -1347,10 +1390,10 @@
       if (!s.top) return;
       const tie = s.second && s.cnt[s.second].length === s.cnt[s.top].length;
       lines.push('<button type="button" class="rs-ti" onclick="setConsultCategory(\'' + cfg.cat + '\')"><span class="rs-ti-k">' + cfg.title + '</span><span class="rs-ti-v">「' + T[s.top].label + "」" + (tie ? "と「" + T[s.second].label + "」" : "") +
-        '</span><span class="rs-ti-n">' + s.cnt[s.top].length + "/" + s.total + "つの占術 ›</span></button>");
+        '</span><span class="rs-ti-n">' + s.cnt[s.top].length + "/" + s.total + " ›</span></button>");
     });
     if (!lines.length) return "";
-    return '<section class="rs-sec rs-ti-sec"><h3>知りたいことから見る</h3><p class="rs-lead">9つの占術を、知りたいことごとにまとめた結論。押すと、根拠と詳しい内容が開く。</p><div class="rs-ti-grid">' + lines.join("") + "</div></section>";
+    return '<section class="rs-sec rs-ti-sec"><h3>知りたいことの答え</h3><div class="rs-ti-grid">' + lines.join("") + "</div></section>";
   }
 
   // ===== 総合のAI相談文に、画面の読みを入れる（2026-10-19 井内さん「１２」）=====
@@ -1862,6 +1905,6 @@
     }
   }
 
-  global.RSynth = { buildSynthesis, buildSynthesisHtml, systemOfRule, systemOfVoter, SYS, bridgeFor, decorateTabs, goTab, goSummary, topicHtml, topicIndexHtml, topicConclusion, qaListHtml, workReads, exportDigest, compatDigest, tabDigest, summaryConsultHtml, qaFor, archLines, ARCH_Q, pickTheme, setAmount, setDigestFull, isDigestFull, copyConsult, saveConsult, saveAnswer, clearAnswer, answerKey, goConsult, consultPrompt, buildToday, showDay, startCompat, neighborType, typeCloseness, openType, closeType, slugOf };
+  global.RSynth = { buildSynthesis, askTime, typeCandidates, buildSynthesisHtml, systemOfRule, systemOfVoter, SYS, bridgeFor, decorateTabs, goTab, goSummary, topicHtml, topicIndexHtml, topicConclusion, qaListHtml, workReads, exportDigest, compatDigest, tabDigest, summaryConsultHtml, qaFor, archLines, ARCH_Q, pickTheme, setAmount, setDigestFull, isDigestFull, copyConsult, saveConsult, saveAnswer, clearAnswer, answerKey, goConsult, consultPrompt, buildToday, showDay, startCompat, neighborType, typeCloseness, openType, closeType, slugOf };
   global.buildSynthesisHtml = buildSynthesisHtml;
 })(typeof window !== "undefined" ? window : globalThis);
