@@ -1884,7 +1884,7 @@
       out.self = { text: "<b>太陽の紋章が" + seal.n + "・音" + ma.tone + "</b> → " + esc(seal.desc) + " 音" + ma.tone + "は「" + esc(first(MAYA_TONES[ma.tone])).replace(/。$/, "") + "」。" };
       set("like", "太陽の紋章が" + seal.n, VAL_TAGS, BY_SEAL.like[ma.seal]);
       const age = getCurrentAge(d.y, d.m, d.d);
-      out.life = { text: "<b>52年の周期</b> → マヤ暦では52年で生まれた日と同じKINに戻る（52歳の「生まれ直し」）。" + (age < 52 ? "あと" + (52 - age) + "年で迎える。" : "生まれ直しを過ぎて、2巡目に入っている。") };
+      out.life = { text: "<b>52年の周期</b> → マヤ暦では52年で生まれた日と同じKINに戻る（52歳の「生まれ直し」）。" + (age < 52 ? "あと" + (52 - age) + "年で迎える。" : age === 52 ? "今がその52歳で、2巡目の始まり。" : "生まれ直しを過ぎて、2巡目に入っている。") };
       set("decide", "銀河の音" + ma.tone, DEC_TAGS, TONE_DEC[ma.tone], "（音は「どのように動くか」を表す）");
       set("love", "太陽の紋章が" + seal.n, REL_TAGS, BY_SEAL.like && BY_SEAL.love[ma.seal]);
     } else if (sys === "宿曜") {

@@ -580,7 +580,7 @@ AUDIT_JS = r"""() => {
   currentData = P('1990-05-15','23:30','F','東京都'); const k1 = RSynth.answerKey(10);
   o.answerKey = [k0, k1];
   // 23時台の生まれ（2026-10-21 23時の流派を既定に）：四柱タブのカード、算命学は日付どおり、AI用の文、保存キー
-  const tt = i => { const e = document.getElementById('tab' + i); const h = e.classList.contains('hide'); e.classList.remove('hide'); const s = e.innerText; if (h) e.classList.add('hide'); return s; };
+  const tt = i => { const e = document.getElementById('tab' + i); const h = e.classList.contains('hide'); e.classList.remove('hide'); e.classList.add('rs-reading'); const s = e.innerText; e.classList.remove('rs-reading'); if (h) e.classList.add('hide'); return s; };
   const lz = P('1995-08-07','23:30','F','東京都'); currentMode = 'self'; dataB = null; currentData = lz; renderAll();
   const lt1 = tt(1), lt3 = tt(3), lex = exp(lz);
   const lt2 = tt(2);
@@ -939,7 +939,7 @@ def check_ui(fails):
             chk(f"{name}タブで23時の流派に戻す（辛未・戊子・旧暦{zw23}、算命学は庚午）", r["b"] == ["辛未", "戊子", "庚午", zw23] and r["ls"] == "23" and r["tab"], f"{r}")
         # 自分の命盤：出生地未選択・性別「言わない」の表示、九星の「今年」（端末の日付 2027-01-20 ＝立春前なので2026年の盤）
         r = pg.evaluate("""() => { currentMode = 'self'; dataB = null; renderAll();
-          const t = i => { const e = document.getElementById('tab' + i); const h = e.classList.contains('hide'); e.classList.remove('hide'); const s = e.innerText; if (h) e.classList.add('hide'); return s; };
+          const t = i => { const e = document.getElementById('tab' + i); const h = e.classList.contains('hide'); e.classList.remove('hide'); e.classList.add('rs-reading'); const s = e.innerText; e.classList.remove('rs-reading'); if (h) e.classList.add('hide'); return s; };
           return { meta: document.getElementById('h-meta').textContent, west: t(0), shichu: t(1), ziwei: t(2), ky: (t(5).match(/今年の運勢 — \\S+は(\\S+?宮)/) || [])[1] || '' }; }""")
         chk("出生地未選択の表示（上昇点は仮）", "上昇点は仮" in r["meta"] and "日本の中央" in r["west"], f"{r['meta']}")
         chk("性別「言わない」の表示（大運・大限の向きは仮）", "向き（順行・逆行）が決まりません" in r["shichu"] and "向き（順行・逆行）が決まりません" in r["ziwei"])
@@ -994,12 +994,12 @@ def check_ui(fails):
           const t = buildExportText();
           const notes = Array.from(document.querySelectorAll('#tab10 .rs-count-note')).map(x => x.textContent);
           return {
-            票: (t.match(/判定ルールの票 \\d+ 対 \\d+＝\\d+%/g) || []).length,
+            票: (t.match(/判定の点数 \\d+ 対 \\d+＝\\d+%/g) || []).length,
             占術数: (t.match(/→ 占術の種類で数えると \\d+ 対 \\d+/g) || []).length,
             食い違い: /ルールの票では.+側だが、占術の数では割れている/.test(t),
             固定文: t.indexOf('このタイプに共通の固定文です') >= 0 && t.indexOf('この3つはタイプ共通の固定文') >= 0,
             材料: t.indexOf('独立した9つの証拠ではありません') >= 0 && t.indexOf('独立した証拠の数として扱わない') >= 0,
-            能力でない: t.indexOf('判定ルールが何個当てはまったか') >= 0,
+            能力でない: t.indexOf('当てはまった判定ルールの重み') >= 0,
             注記: notes.filter(x => x.indexOf('判定ルールの数では') >= 0).length,
             重なり: notes.filter(x => /材料が\\d通り/.test(x)).length,
           }; }""")
@@ -1008,7 +1008,7 @@ def check_ui(fails):
         chk("総合鑑定の4軸にも数え方の注記が出て、材料の重なりを書く", r["注記"] == 4 and r["重なり"] >= 3, f"注記{r['注記']}/重なり{r['重なり']}")
         chk("9占術が材料を共有していることを、相談文とAIへの指示に書く", r["材料"], f"{r}")
         chk("タイプの物語・苦悩・処方箋がタイプ共通の固定文だと書く", r["固定文"], f"{r}")
-        chk("票は「ルールが何個当てはまったか」で、能力の量ではないと書く", r["能力でない"], f"{r}")
+        chk("点数は「当てはまったルールの重みの合計」で、能力の量ではないと書く", r["能力でない"], f"{r}")
         # 人格の4段（動機→思考→行動→葛藤）。4つの軸を動き方の順に言い直したもの（2026-10-23）
         r = pg.evaluate("""() => {
           const s = RSynth.buildSynthesis(currentData), A = RSynth.archLines(s), k = s.tj.key.split('_');
