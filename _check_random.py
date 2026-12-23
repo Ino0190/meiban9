@@ -45,7 +45,7 @@ def person():
 APP_JS = r"""(c) => {
   window._quietRender = true;
   const d = calcPersonData(c.bd, c.bt, c.bt ? 'known' : 'unknown', c.sex, c.bp); currentData = d; dataB = null; currentMode = 'self'; renderAll();
-  const txt = i => { const el = document.getElementById('tab' + i); const h = el.classList.contains('hide'); el.classList.remove('hide'); const s = el.innerText; if (h) el.classList.add('hide'); return s; };
+  const txt = i => { const el = document.getElementById('tab' + i); const h = el.classList.contains('hide'); el.classList.remove('hide'); el.classList.add('rs-reading'); const s = el.innerText; el.classList.remove('rs-reading'); if (h) el.classList.add('hide'); return s; };
   const t4 = txt(4), t3 = txt(3), t5 = txt(5);
   setConsultCategory('decision'); const tdec = txt(10);
   const star = {}; Object.entries(d.ziweiDistrib).forEach(([b, ss]) => ss.forEach(s => { star[s] = +b; }));
@@ -70,7 +70,7 @@ PAIR_JS = r"""(c) => {
   window._quietRender = true;
   currentData = calcPersonData(c[0].bd, c[0].bt, c[0].bt ? 'known' : 'unknown', c[0].sex, c[0].bp);
   dataB = calcPersonData(c[1].bd, c[1].bt, c[1].bt ? 'known' : 'unknown', c[1].sex, c[1].bp); dataB.relType = 'love'; currentMode = 'compat'; renderAll();
-  const txt = i => { const el = document.getElementById('tab' + i); el.classList.remove('hide'); const s = el.innerText; el.classList.add('hide'); return s; };
+  const txt = i => { const el = document.getElementById('tab' + i); el.classList.remove('hide'); el.classList.add('rs-reading'); const s = el.innerText; el.classList.remove('rs-reading'); el.classList.add('hide'); return s; };
   const row = (t, label) => { const m = t.match(new RegExp('^' + label + '\\t([^\\t\\n]*)\\t?([^\\t\\n]*)', 'm')); return m ? [m[1], m[2]] : null; };
   const t0 = txt(0), t1 = txt(1), t2 = txt(2), t3 = txt(3), t5 = txt(5), t6 = txt(6), t7 = txt(7), t8 = txt(8);
   return {
