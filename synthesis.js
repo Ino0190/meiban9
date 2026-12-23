@@ -1150,7 +1150,7 @@
   }
   function personLine(d, label) {
     const t = d.tm === "known" ? String(d.h).padStart(2, "0") + ":" + String(d.mi).padStart(2, "0") : "不明";
-    return label + "：" + d.y + "年" + d.m + "月" + d.d + "日生まれ・出生時刻 " + t + "・性別 " + ({ M: "男性", F: "女性", X: "回答なし" }[d.sex] || "回答なし") + (d.bp ? "・出生地 " + d.bp : "");
+    return label + "：" + d.y + "年" + d.m + "月" + d.d + "日生まれ・出生時刻 " + t + "・性別 " + ({ M: "男性", F: "女性", X: "回答なし" }[d.sex] || "回答なし") + (d.bp ? "・出生地 " + d.bp : "") + "・満" + getCurrentAge(d.y, d.m, d.d) + "歳";
   }
   // 総合鑑定の相談文：buildExportText（数値＋まとめ＋各タブの読み＋鑑定依頼）。テーマが「8つの章」以外なら鑑定依頼の部分を差し替える
   function summaryPrompt(th, q) {
@@ -1210,8 +1210,12 @@
       "- 最後に、" + (compat ? "2人" : "この人") + "が続けて聞くとよい質問を3つ挙げる",
       "",
       "■ 基本情報",
+      "鑑定日：" + todayLine() + "（「今日」「今年」はこの日を基準にする）",
       personLine(d, compat ? "あなた" : "本人"));
     if (compat) lines.push(personLine(dataB, "お相手"));
+    const edge = (p, who) => edgeNoteLines(p, sys).forEach(t => lines.push("※ 境目に近い値" + who + "：" + t + "。この材料を決め手にしない"));
+    edge(d, compat ? "（あなた）" : "");
+    if (compat) edge(dataB, "（お相手）");
     if (type && !compat) lines.push("羅占盤タイプ（9つの占いの総合）：" + type);
     lines.push("", "■ " + sys + "の結果（羅占盤の画面より）", tabText(i));
     return { text: lines.join("\n") };
