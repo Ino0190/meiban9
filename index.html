@@ -1022,7 +1022,7 @@ a.rs-go:hover{color:#6a4e10}
 
 <script src="lunar-data.js?v=2"></script>
 <script src="type-judge.js?v=14"></script>
-<script src="synthesis.js?v=29"></script>
+<script src="synthesis.js?v=30"></script>
 <script>
 /* ============ 共通定数 ============ */
 // GAS WebApp URL（デプロイ後にここを書き換え）
@@ -2419,7 +2419,9 @@ ${shichuDayunLines}
 ━━━━━━━━━━━━━━━━━━━━
 【4】紫微斗数
 ━━━━━━━━━━━━━━━━━━━━
-◆ 命宮: ${BRANCHES[lifeIdx]}宮${d.hourKnown ? "" : "（出生時刻不明のため正午で出した仮の命宮。十二宮・大限も仮。命宮を根拠にした断定はしない）"}${ziweiDayLine(d)}
+${!d.hourKnown ? `出生時刻が不明なので、命宮・十二宮・大限は決まらない（渡していない）。紫微斗数は次の四化だけを使い、性格・仕事・お金・時期の根拠にしない。
+◆ 四化（生年干：${(d.ziweiYear || d.year).stem}。どの宮に入るかは時刻が無いと決まらない）
+${(d.sihua || []).map(sh => `  ${sh.type}: ${sh.star}`).join("\n")}` : `◆ 命宮: ${BRANCHES[lifeIdx]}宮${d.hourKnown ? "" : "（出生時刻不明のため正午で出した仮の命宮。十二宮・大限も仮。命宮を根拠にした断定はしない）"}${ziweiDayLine(d)}
 ◆ 十二宮の主星配置
 ${palaceLines.join("\n")}
 
@@ -2454,7 +2456,7 @@ ${(() => {
 })()}
 
 ◆ 大限（10年周期）${dayunDirKnown(d) ? "" : "\n  ※ " + dayunDirNote(d, "大限") + "向きを前提にした読みはしない"}${d.tm === "known" ? "" : "\n  ※ 出生時刻が不明なので、命宮と大限は正午に生まれたとした仮のもの"}
-${ziweiDayunLines}
+${ziweiDayunLines}`}
 
 ━━━━━━━━━━━━━━━━━━━━
 【5】算命学
@@ -4215,14 +4217,12 @@ function renderShichu(){
       <p><strong style="color:var(--gold)">本質</strong>: ${dayMasterTheme(dayStem).split("。")[0]}（日主${dayStem}＝${dayEl}）。
       <br><strong style="color:var(--gold)">バランス</strong>: ${max>=4 ? `${maxEl}が${max}と多め（${({"木":"考えすぎ注意","火":"焦り注意","土":"頑固注意","金":"批判的になりすぎ注意","水":"堂々巡り注意"})[maxEl]}）` : `比較的バランスが取れている`}。${min===0 ? `${minEl}がゼロ（意識的に補うと◎）` : `${minEl}が少なめ`}。
       <br><strong style="color:var(--gold)">日主の強さ</strong>: ${(() => {
-        const tsuukonCount = d.pillars.filter(p => (ZOUKAN[p.branch]||[]).some(s => STEM_EL[STEMS.indexOf(s)] === dayEl)).length;
-        return tsuukonCount >= 3 ? `通根${tsuukonCount}箇所＝日主がとても強い。自分の意志を貫く力がある反面、周囲と衝突しやすい。`
-          : tsuukonCount === 2 ? `通根${tsuukonCount}箇所＝日主がしっかりしている。芯があり、ぶれにくい。`
-          : tsuukonCount === 1 ? `通根${tsuukonCount}箇所＝日主はやや弱め。周囲の影響を受けやすいが、柔軟に対応できる。`
-          : `通根なし＝日主が弱い。自分の軸を持ちにくいが、環境に溶け込む適応力がある。`;
+        // 結論は下の「守護神法」と同じ判定を使う。通根の数だけで別の結論を書くと「弱い」と「中和」が同じ人に並んでいた
+        const roots = d.pillars.filter(p => (ZOUKAN[p.branch]||[]).some(s => STEM_EL[STEMS.indexOf(s)] === dayEl)).length;
+        return `${gg.strength}（支える力が全体の${(gg.ratio*100).toFixed(0)}%・通根${roots ? roots + "箇所" : "なし"}）。${gg.strengthDesc}`;
       })()}
-      ${currentDu ? `<br><strong style="color:var(--gold)">今（${currentDu.startAge}〜${currentDu.endAge-1}歳）</strong>: ${dayunTheme(dayStem, currentDu.stem).split("。")[0]}。` : ""}</p>
-      ${(prevDu || currentDu || nextDu) ? `
+      ${!dayunDirKnown(d) ? `<br><strong style="color:var(--gold)">10年ごとの運</strong>: 性別を選ぶと出ます（大運の向きが性別で決まるため）。` : currentDu ? `<br><strong style="color:var(--gold)">今（${currentDu.startAge}〜${currentDu.endAge-1}歳）</strong>: ${dayunTheme(dayStem, currentDu.stem).split("。")[0]}。` : ""}</p>
+      ${dayunDirKnown(d) && (prevDu || currentDu || nextDu) ? `
       <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
         <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">— 人生の時間軸（大運10年周期）</div>
         ${prevDu ? `<div style="font-size:14px; color:#888; line-height:1.8;">◀ ${prevDu.startAge}〜${prevDu.endAge-1}歳：${dayunTheme(dayStem, prevDu.stem).split("。")[0]}（${tenGod(dayStem, prevDu.stem)}）</div>` : ""}
@@ -4835,12 +4835,16 @@ function renderZiwei(){
     ${introCard("ziwei")}
     ${compatHeader("ziwei")}
     ${lateZiCard(2)}
-    ${d.hourKnown ? "" : `<div class="card" style="margin-bottom:20px; border-color:var(--gold); background:#fdf6e8;">
+    ${d.hourKnown || !(currentMode === "compat" && dataB) ? "" : `<div class="card" style="margin-bottom:20px; border-color:var(--gold); background:#fdf6e8;">
       <p style="font-size:16px; line-height:1.8;"><strong style="color:var(--gold);">この命盤は仮のものです。</strong>紫微斗数の命宮は、生まれた時刻（2時間ごと）で決まります。時刻が分からないので、正午（午の刻）に生まれたとして並べています。命宮・十二宮の星・大限（10年ごとの運）は、生まれた時刻を入れると正しい形になります。羅占盤タイプの判定には、命宮は使っていません。</p>
     </div>`}
     ${currentMode === "compat" && dataB ? ziweiCompatContent : `<div class="card hi" style="margin-bottom:20px;">
       <h3>✦ あなたの紫微斗数 — ひとことで言うと</h3>
       <p>${(() => {
+        // 命宮も十二宮の星も生まれた時刻で決まる。時刻が無いときに正午の仮の値で「トップに立つ運」などと言い切らない
+        if (!d.hourKnown) return `性格・仕事・お金・時期の読みは、<strong>生まれた時刻を入れると出ます</strong>。紫微斗数は、12の宮に入る星が生まれた時刻（2時間ごと）で変わる占いです。` +
+          `<br><strong style="color:var(--gold)">時刻が無くても決まること</strong>: 生まれ年の干（${(d.ziweiYear || d.year).stem}）から、${(d.sihua || []).map(sh => sh.star + "が" + sh.type).join("、")}。どの宮で働くかは時刻しだいです。` +
+          `<br>下の命盤は、正午に生まれたとした仮のものです。`;
         const lifeStar = lifeStars[0] || "";
         const workBranch = (lifeIdx-8+12)%12;
         const moneyBranch = (lifeIdx-4+12)%12;
@@ -4852,14 +4856,14 @@ function renderZiwei(){
         let summary = `<strong style="color:var(--gold)">性格</strong>: 命宮${BRANCHES[lifeIdx]}（${(BRANCH_PALACE_MEANING[lifeIdx]||"").replace(/.*＝/,"")}）に${lifeStar||"無主星"}。${lifeDesc}。`;
         summary += `<br><strong style="color:var(--gold)">仕事</strong>: ${workDesc}。`;
         summary += `<br><strong style="color:var(--gold)">お金</strong>: ${moneyDesc}。`;
-        if (currentDu) {
+        if (currentDu && dayunDirKnown(d)) {
           const duStar = (starDistrib[currentDu.branchIdx]||["無主星"])[0];
           const duDesc = palaceExpl(currentDu.palaceName, duStar).split("。")[0];
           summary += `<br><strong style="color:var(--gold)">今（${currentDu.startAge}〜${currentDu.endAge-1}歳）</strong>: ${duDesc}。`;
         }
         return summary;
       })()}</p>
-      ${(prevDuZw || currentDu || nextDuZw) ? `
+      ${d.hourKnown && dayunDirKnown(d) && (prevDuZw || currentDu || nextDuZw) ? `
       <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
         <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">— 人生の時間軸（大限10年周期）</div>
         ${prevDuZw ? `<div style="font-size:14px; color:#888; line-height:1.8;">◀ ${prevDuZw.startAge}〜${prevDuZw.endAge-1}歳：${prevDuZw.palaceName}（${(starDistrib[prevDuZw.branchIdx]||["無主星"])[0]}）— ${palaceExpl(prevDuZw.palaceName, (starDistrib[prevDuZw.branchIdx]||[])[0]).split("。")[0]}</div>` : ""}

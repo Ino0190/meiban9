@@ -861,7 +861,7 @@
     ai.innerHTML = '<button type="button" class="rs-share" onclick="RSynth.copyConsult(' + i + ')">' + sys + 'の相談文をコピー</button>' +
       '<p>お使いのAIに貼ると、' + sys + 'の見方で詳しく読んでくれます。<button type="button" onclick="RSynth.goConsult(' + i + ')">相談内容を選ぶ</button></p>' +
       '<div id="rs-cmsg-top-' + i + '" class="rs-consult-msg" aria-live="polite"></div>';
-    el.insertBefore(ai, first);
+    if (!isTentative(i)) el.insertBefore(ai, first);
     if (about) el.insertBefore(about, first);
     if (bridge) { el.insertBefore(bridge, first); head("総合鑑定の中での" + sys, bridge); }
     if (chart) { el.insertBefore(chart, first); head("ホロスコープと惑星配置", chart); }
@@ -1104,7 +1104,7 @@
     // 図そのものの節も読まない（中身が座標や記号の羅列で、同じ内容が数値や文で別に入っている）。
     // 2026-10-23 ツォルキン表の260マスの数字、タイムラインの「始待表基変責省穫了」×9、ラーシチャートの格子が相談文に入っていた
     Array.from(el.querySelectorAll(".section-title")).forEach(t => {
-      if (!SKIP_SEC.some(w => t.textContent.indexOf(w) >= 0)) return;
+      if (!isTentative(i) && !SKIP_SEC.some(w => t.textContent.indexOf(w) >= 0)) return;
       hide.push(t);
       for (let n = t.nextElementSibling; n && !n.classList.contains("section-title"); n = n.nextElementSibling) hide.push(n);
     });
@@ -1175,8 +1175,9 @@
       "- 星・干支・宿・数などの計算値は、基本はそのまま使う" + (/西洋|インド/.test(sys) ? "（天体の位置は Swiss Ephemeris による計算）" : "") + "。ただし計算値どうしが食い違う、暦や" + sys + "の決まりと合わないと気づいたら、使う前にその点を指摘する",
       "- 画面の解説文は、確かめてよい参考情報として扱う。計算値と食い違う点や、" + sys + "の一般的な読み方と違う点があれば、指摘して、採用する読みと根拠を示す",
       "- 下の内容に無い配置や条件を、確かめた事実のように付け足さない",
-      "- " + sys + "だけが示す特徴を2つ以上取り上げる。どの占いでも言えそうな一般論だけで終わらせない",
-      ...(READ_ORDER[sys] && !compat ? ["- " + sys + "の本来の読む順で根拠を組み立てる：" + READ_ORDER[sys] + "。下の画面の文の並び順にはこだわらない"] : []),
+      ...(isTentative(i) ? ["- 生まれた時刻が不明なので、命宮・十二宮・大限は決まっていない。それらを仮定して性格・仕事・お金・時期を言い切らない。時刻が分かると何が読めるかと、時刻の調べ方（母子手帳など）を先に伝える"] : []),
+      ...(isTentative(i) ? [] : ["- " + sys + "だけが示す特徴を2つ以上取り上げる。どの占いでも言えそうな一般論だけで終わらせない"]),
+      ...(READ_ORDER[sys] && !compat && !isTentative(i) ? ["- " + sys + "の本来の読む順で根拠を組み立てる：" + READ_ORDER[sys] + "。下の画面の文の並び順にはこだわらない"] : []),
       "- 結果の中の「総合鑑定の中での" + sys + "」は、9つの占いをまとめた結果とこの占いの違い。違う点があれば、それが何を意味するかに触れる",
       "- 読み手は占いに詳しくない。専門用語は、使ったらその場で一言で説明する",
       "- 決めつけず、毎日の行動・仕事・人づきあいの具体的な形にする。健康・お金・法律のことは一般的な目安にとどめる",
@@ -1472,6 +1473,7 @@
   // 文の切れ目で n 字までにする
   const cut = (s, n) => { s = s.replace(/[ \t]*\t[ \t]*/g, "：").replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim(); if (s.length <= n) return s; const k = s.lastIndexOf("。", n); return (k > n * 0.5 ? s.slice(0, k + 1) : s.slice(0, n) + "…"); };
   const textOf = h => { const t = document.createElement("div"); t.innerHTML = h; return t.textContent; };
+  const isTentative = i => SYS[i] === "紫微斗数" && !isCompat() && typeof currentData !== "undefined" && !!currentData && !currentData.hourKnown;
   function tabDigest(i, sys) {
     const el = document.getElementById("tab" + i);
     if (!el) return [];
@@ -1479,13 +1481,15 @@
     if (hidden) el.classList.remove("hide");
     el.classList.add("rs-reading");
     const out = [], want = DIGEST_SEC[sys] || [];
+    // 時刻が無い紫微斗数は命盤全体が仮なので、節の読みはAIに渡さない（ひとことの札だけ）
+    const tentative = isTentative(i);
     let cur = null;
     const flush = () => { if (cur && cur.parts && cur.parts.length) out.push("◇ " + cur.title + "：" + cut(cur.parts.join(" "), 300)); };
     try { Array.from(el.children).forEach(k => {
       if (k.classList.contains("section-title")) {
         flush();
         const t = k.textContent.trim();
-        cur = want.some(w => t.indexOf(w) >= 0) ? { title: t, parts: [] } : { title: t, parts: null };
+        cur = !tentative && want.some(w => t.indexOf(w) >= 0) ? { title: t, parts: [] } : { title: t, parts: null };
         return;
       }
       if (k.tagName === "DETAILS" || SKIP_NODE.some(c => k.classList.contains(c))) return;
@@ -1505,7 +1509,9 @@
       const x = a[key] || {}, m = rate[qi];
       // 札（「」）で答えている行は、材料と札まで（札の説明文は共通の文なので、AIに任せる）。札の無い行（性格・人生の流れ）は文を残す
       const t = x.text ? textOf(x.text) : "", lab = t.match(/^(.*?→\s*(?:「[^」]+」)+)/);
-      const body = x.text ? (lab ? lab[1] : cut(t, 150)) : x.time ? "生まれた時刻が無いので出していない" : "この占術では見ない";
+      const body = x.text ? (lab ? lab[1] : cut(t, 150)) : x.time ? "生まれた時刻が無いので出していない"
+        // 見られる占術なのに材料が足りないだけのとき（四柱推命で性別が無いなど）は、その理由を書く
+        : x.mark !== "×" && x.none ? cut(String(x.none).split("。")[0] + "。", 150) : "この占術では見ない";
       return "  " + m + label + "：" + body;
     });
   }
