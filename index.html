@@ -782,6 +782,11 @@ a.rs-go:hover{color:#6a4e10}
 .rs-cand button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;padding:6px 8px;cursor:pointer}
 .rs-ai-top{max-width:960px;margin:0 auto 24px;text-align:center}
 .rs-ai-top>.rs-share{width:100%;max-width:480px;padding:15px 12px;font-size:17px}
+.rs-nine-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rs-nine-grid button{font:inherit;font-size:14px;font-weight:700;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 2px;cursor:pointer}
+.rs-nine-grid button:hover{border-color:var(--gold)}
+.rs-nine p{font-size:14px;line-height:1.7;color:var(--muted);margin:8px 0 0;text-align:center}
+.rs-openall{display:block;margin:0 auto 12px;font:inherit;font-size:14px;color:var(--gold);background:none;border:0;text-decoration:underline;padding:8px 12px;cursor:pointer}
 .rs-ai-top p{font-size:14px;line-height:1.7;color:var(--muted);margin:8px 0 0}
 .rs-ai-top p button{font:inherit;color:var(--gold);background:none;border:0;text-decoration:underline;padding:6px;cursor:pointer}
 .rs-cats-summary{display:none !important}
@@ -1019,7 +1024,7 @@ a.rs-go:hover{color:#6a4e10}
 
 <script src="lunar-data.js?v=2"></script>
 <script src="type-judge.js?v=14"></script>
-<script src="synthesis.js?v=34"></script>
+<script src="synthesis.js?v=35"></script>
 <script>
 /* ============ 共通定数 ============ */
 // GAS WebApp URL（デプロイ後にここを書き換え）
@@ -1369,7 +1374,7 @@ function lateZiCard(tab){
     : "四柱推命は、日の変わり目を23時（子の刻から翌日）とする流派と、0時（日付どおり）とする流派に分かれ、23時台に生まれた人は日柱と時柱が変わります。";
   return `<div class="card" id="day-boundary-${t}" style="margin-bottom:20px; border-color:var(--gold); background:#fdf6e8;">
     <p style="font-size:16px; line-height:1.8;"><strong style="color:var(--gold);">23時台の生まれです。</strong>${lead}羅占盤は23時の流派で出し、0時の流派にも切り替えられます。</p>
-    <div role="group" aria-label="日の変わり目の流派" style="display:flex; gap:8px; margin:12px 0;">${btn("23", "23時で切り替える（標準）")}${btn("24", "0時で切り替える")}</div>
+    <div role="group" class="rs-daycut" aria-label="日の変わり目の流派" style="display:flex; gap:8px; margin:12px 0;">${btn("23", "23時で切り替える（標準）")}${btn("24", "0時で切り替える")}</div>
     ${ps.map(x => `<p style="font-size:15px; line-height:1.8; margin-top:6px;">${line(x)}</p>`).join("")}
     <p style="font-size:14px; color:var(--muted); line-height:1.7; margin-top:8px;">今は${cur === "24" ? "0時" : "23時"}の流派で表示しています。この切り替えは${zwTab ? "四柱推命の日柱・時柱" : "紫微斗数の命盤（旧暦の日）"}も一緒に変えます。日主や命宮を使う羅占盤タイプ・相性・総合鑑定も変わることがあります。算命学と宿曜は生まれた時刻を使わないので、どちらでも生まれた日付どおりです。選んだ流派はこの端末に覚えておきます。</p>
   </div>`;
@@ -7792,7 +7797,7 @@ function renderShukuyo(){
     })() : `
     <div style="font-size:15px; color:var(--muted); margin-bottom:12px; line-height:1.8;">
       宿曜占星術は<strong>相性判定が最大の強み</strong>です。27宿の組み合わせで「栄親（発展）・安壊（激しい縁）・友衰（穏やかな縁）・危成（刺激）・命業胎（宿命）」の6種類に分類されます。<br><br>
-      <strong>相性を見るには:</strong> 左のサイドバーで「相性について」を選び、お相手の生年月日を入力してください。<br><br>
+      <strong>相性を見るには:</strong> 画面の上で「相性について」を選び、お相手の生年月日を入力してください。<br><br>
       <strong>この占術の得意分野:</strong> 性格分析と相性判定。「人生のどの時期にどうなるか」は四柱推命・紫微斗数・算命学・九星気学・インド占星術が得意です。宿曜は「あなたはどんな人か」「あの人との相性はどうか」に特化しています。
     </div>`}
 
@@ -9020,7 +9025,7 @@ function renderConsult(){
     </div>
     ${!dataB ? `
     <div class="note" style="font-size:14px; color:var(--muted); line-height:1.7;">
-      生年月日が分かれば、サイドバーの「相性について」で9占術すべての相性判定ができます。
+      生年月日が分かれば、画面の上の「相性について」で9占術すべての相性判定ができます。
     </div>` : ""}
   `;
   } // end love category
@@ -11452,6 +11457,9 @@ function setTab(i){
   [0,1,2,3,4,5,6,7,8,10].forEach(j=>{
     document.getElementById("tab"+j).classList.toggle("hide", j!==i);
   });
+  // 横に流れるタブ列で、選んだタブが見える位置まで動かす
+  const bar = document.querySelector(".tabs"), act = bar && bar.querySelector("button.active");
+  if (act) bar.scrollLeft += act.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - act.offsetWidth) / 2;
   // タブバーの位置までスクロール（タブから表示開始）
   const tabsEl = document.querySelector('.tabs');
   if (tabsEl) tabsEl.scrollIntoView({behavior:'instant', block:'start'});

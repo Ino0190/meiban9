@@ -944,6 +944,19 @@ def check_ui(fails):
         chk("出生地未選択の表示（上昇点は仮）", "上昇点は仮" in r["meta"] and "日本の中央" in r["west"], f"{r['meta']}")
         chk("性別「言わない」の表示（大運・大限の向きは仮）", "向き（順行・逆行）が決まりません" in r["shichu"] and "向き（順行・逆行）が決まりません" in r["ziwei"])
         chk("端末の日付が2027-01-20のとき九星の今年は2026年（一白水星は中宮）", r["ky"] == "中宮", f"{r['ky']}")
+        # 占術ごとの入口と相談文（2026-12-24）：総合画面に9つの入口／計算値の段が入る／操作の文字が混ざらない／全部開くと戻せる
+        r = pg.evaluate("""() => {
+          const o = { nine: document.querySelectorAll('.rs-nine-grid button').length, num: 0, ui: [], open: 0 };
+          RSynth.SYS.forEach((sys, i) => {
+            const t = RSynth.consultPrompt(i).text;
+            if (t.indexOf('■ ' + sys + 'の計算値\\n◆') >= 0 && !/undefined|NaN/.test(t)) o.num++;
+            ['全部開いて読む', '切り替える（標準）', 'サイドバー'].forEach(w => { if (t.indexOf(w) >= 0) o.ui.push(sys + w); });
+            const el = document.getElementById('tab' + i), b = el.querySelector('.rs-openall'), n = () => el.querySelectorAll(':scope > [data-acc-off]').length;
+            const n0 = n(); b.click(); const n1 = n(); b.click(); if (n1 < n0 && n() === n0) o.open++;
+          });
+          return o; }""")
+        chk("総合鑑定から9つの占術へ入れる・占術ごとの相談文に計算値が入る・操作の文字が混ざらない・全部開いて戻せる",
+            r["nine"] == 9 and r["num"] == 9 and r["ui"] == [] and r["open"] == 9, f"{r}")
         # AIへの相談文の量（2026-10-23）。既定＝要点だけ／「画面の文を全部」で9タブと総合鑑定の画面の文を丸ごと渡す
         r = pg.evaluate("""() => {
           setTab(10);
