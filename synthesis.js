@@ -456,6 +456,11 @@
       '<p>ChatGPT・Claude・Geminiなどに貼ると、9つの占いを合わせて読んでくれます。<button type="button" onclick="RSynth.goConsult(' + SUM_I + ')">相談内容を選ぶ</button></p>' +
       '<div id="rs-cmsg-top" class="rs-consult-msg" aria-live="polite"></div></div>';
 
+    // ── 2.65 占術ごとの入口（タブは横に流れていて気づきにくいので、9つを表に並べる。2026-12-24） ──
+    if (selfMode) h += '<section class="rs-sec rs-nine"><h3>占術ごとに詳しく見る</h3><div class="rs-nine-grid">' +
+      SYS.map((sys, i) => '<button type="button" onclick="setTab(' + i + ')">' + sys + "</button>").join("") +
+      "</div><p>開いた先で、その占術だけの相談文もコピーできます。</p></section>";
+
     // ── 2.7 どう動く人か（人格の4段）──畳む
     try { const A = archLines(r);
       h += foldHtml("どう動く人か", "動機・思考・行動・葛藤", '<div class="rs-arch"><dl>' +
@@ -871,6 +876,18 @@
     });
     el.classList.add("rs-acc");
   }
+  // タブの節をまとめて開く・閉じる（相談箱は開かない）
+  function toggleAll(i, btn) {
+    const el = document.getElementById("tab" + i);
+    if (!el) return;
+    const open = btn.getAttribute("aria-pressed") !== "true";
+    Array.from(el.children).filter(isAccHead).forEach(h => {
+      if (!accNodes(h).some(n => n.classList.contains("rs-consult"))) setAcc(h, open);
+    });
+    el.querySelectorAll(".rs-tabfolds > details, .rs-qa details").forEach(x => { x.open = open; });
+    btn.setAttribute("aria-pressed", String(open));
+    btn.textContent = open ? "全部閉じる" : "全部開いて読む";
+  }
   function accordionTab(i, sys) {
     const el = document.getElementById("tab" + i), compat = isCompat();
     if (!el) return;
@@ -878,16 +895,21 @@
     // 相性モードのタブには節の見出しが無いので、相談箱の前を「節の始まり」とみなす
     const first = pick("section-title") || (compat ? pick("rs-consult") : null);
     if (!first) return;   // 描画エラーのタブはそのまま
-    // 並べ替え：ひとことの札・2人の相性（仮の値の注意も）→ 知りたいことの答え → 相談文のコピー → 説明 → 節
+    // 並べ替え：ひとことの札・2人の相性（仮の値の注意も）→ 相談文のコピー → 知りたいことの答え → 説明 → 節
     const bridge = pick("rs-bridge"), qa = pick("rs-qa"), chart = pick("horo-2col"), about = el.querySelector(":scope > details");
-    if (qa) el.insertBefore(qa, first);
     if (!isTentative(i)) el.insertBefore(aiTopEl(i, sys + "の相談文をコピー", "お使いのAIに貼ると、" + sys + "の見方で" + (compat ? "2人の相性を" : "") + "詳しく読んでくれます。"), first);
+    if (qa) el.insertBefore(qa, first);
     if (about) el.insertBefore(about, first);
     if (bridge) { el.insertBefore(bridge, first); accHead(el, (compat ? "あなたの" : "") + "総合鑑定の中での" + sys, bridge); }
     if (chart) { el.insertBefore(chart, first); accHead(el, "ホロスコープと惑星配置", chart); }
     const consult = pick("rs-consult"), note = footNote(el);
     if (consult) accHead(el, "相談内容を選ぶ・AIの答えを残す", consult);
     if (note) accHead(el, "計算のしかたと注意", note);
+    const all = document.createElement("button");
+    all.type = "button"; all.className = "rs-openall"; all.setAttribute("aria-pressed", "false"); all.textContent = "全部開いて読む";
+    all.onclick = () => toggleAll(i, all);
+    const h0 = Array.from(el.children).find(isAccHead);
+    if (h0) el.insertBefore(all, h0);
     // 保存したAIの答えがあるときは、見えるように開いておく
     bindAcc(el, h => h.nextElementSibling === consult && savedAnswer(i).text);
   }
@@ -1126,7 +1148,7 @@
     closed.forEach(x => { x.open = true; });
     // 操作のための部品は読まない（相談箱・戻る・シェア・画像保存・分類のボタン列・問いの一覧）。
     // 2026-10-23 総合鑑定を丸ごと渡すようにしたとき、「結果をシェア」「16タイプを全部見る」などが相談文に混ざった
-    const hide = Array.from(el.querySelectorAll(".rs-consult, .rs-back, .rs-to-consult, .rs-actions, .rs-story-link, .rs-cats, .qe, .rs-ai-top, .rs-acc-h, .rs-qa-one, svg"));
+    const hide = Array.from(el.querySelectorAll(".rs-consult, .rs-back, .rs-to-consult, .rs-actions, .rs-story-link, .rs-cats, .qe, .rs-ai-top, .rs-acc-h, .rs-openall, .rs-qa-one, .rs-daycut, svg"));
     // 図そのものの節も読まない（中身が座標や記号の羅列で、同じ内容が数値や文で別に入っている）。
     // 2026-10-23 ツォルキン表の260マスの数字、タイムラインの「始待表基変責省穫了」×9、ラーシチャートの格子が相談文に入っていた
     Array.from(el.querySelectorAll(".section-title")).forEach(t => {
@@ -1176,6 +1198,25 @@
       "- 決めつけず、毎日の行動・仕事・人づきあいの具体的な形にする。健康・お金・法律のことは一般的な目安にとどめる",
       "- 最後に、" + (compat ? "2人" : "この人") + "が続けて聞くとよい質問を3つ挙げる"].filter((x, n) => x || n !== 4).join("\n");
   }
+  // その占術の計算値（総合の相談文の【2】〜【10】と同じ段）と、来年の材料。画面の文だけだと上昇点の度数などが渡らない（2026-12-24）
+  function numbersFor(d, i) {
+    const sys = SYS[i], all = buildExportText(), a = all.indexOf("\n【" + (i + 2) + "】");
+    if (a < 0) return "";
+    const from = all.indexOf("\n", all.indexOf("━", a)) + 1;
+    let t = all.slice(from, all.indexOf("━━━━", from));
+    const ny = t.indexOf("◆ 来年の材料");
+    if (ny >= 0) t = t.slice(0, ny);
+    t = t.trim();
+    if (sys === "西洋占星術" && d.houses) {
+      const houseOf = lon => d.houses.findIndex((c, k) => norm360(lon - c) < norm360(d.houses[(k + 1) % 12] - c)) + 1;
+      t += "\n\n◆ ハウス（プラシーダス方式" + (d.geoTentative ? "・出生地が無いので仮" : "") + "）\n" +
+        "  MC: " + SIGN12[signOf(d.mcLon)] + " " + (norm360(d.mcLon) % 30).toFixed(1) + "°\n  " +
+        d.planets.map(p => p.n + " " + houseOf(p.lon) + "ハウス").join("、");
+    }
+    const next = nextYearLines(d).filter(x => x.indexOf(sys) === 0);
+    if (next.length) t += "\n\n◆ 来年の材料\n" + next.map(x => "  " + x).join("\n");
+    return t;
+  }
   function consultPrompt(i) {
     const sys = SYS[i], box = document.getElementById("rs-consult-" + i), d = currentData;
     const th = themesNow(i).find(t => t.id === (box && box.dataset.theme)) || themesNow(i)[0];
@@ -1201,6 +1242,7 @@
       "- 星・干支・宿・数などの計算値は、基本はそのまま使う" + (/西洋|インド/.test(sys) ? "（天体の位置は Swiss Ephemeris による計算）" : "") + "。ただし計算値どうしが食い違う、暦や" + sys + "の決まりと合わないと気づいたら、使う前にその点を指摘する",
       "- 画面の解説文は、確かめてよい参考情報として扱う。計算値と食い違う点や、" + sys + "の一般的な読み方と違う点があれば、指摘して、採用する読みと根拠を示す",
       "- 下の内容に無い配置や条件を、確かめた事実のように付け足さない",
+      "- 実際に起きた出来事は入力されていない。過去も未来も、起きたこととして書かず「〜が出やすい時期」と書く。解説文に言い切り（「〜の環境で育つ」「晩年は安定」など）があっても、そのまま写さない",
       ...(isTentative(i) ? ["- 生まれた時刻が不明なので、命宮・十二宮・大限は決まっていない。それらを仮定して性格・仕事・お金・時期を言い切らない。時刻が分かると何が読めるかと、時刻の調べ方（母子手帳など）を先に伝える"] : []),
       ...(isTentative(i) ? [] : ["- " + sys + "だけが示す特徴を2つ以上取り上げる。どの占いでも言えそうな一般論だけで終わらせない"]),
       ...(READ_ORDER[sys] && !compat && !isTentative(i) ? ["- " + sys + "の本来の読む順で根拠を組み立てる：" + READ_ORDER[sys] + "。下の画面の文の並び順にはこだわらない"] : []),
@@ -1217,6 +1259,11 @@
     edge(d, compat ? "（あなた）" : "");
     if (compat) edge(dataB, "（お相手）");
     if (type && !compat) lines.push("羅占盤タイプ（9つの占いの総合）：" + type);
+    if (!compat && !isTentative(i)) {
+      let num = "";
+      try { num = numbersFor(d, i); } catch (e) { console.warn(sys + " の計算値の段でエラー:", e); }
+      if (num) lines.push("", "■ " + sys + "の計算値", num);
+    }
     lines.push("", "■ " + sys + "の結果（羅占盤の画面より）", tabText(i));
     return { text: lines.join("\n") };
   }
@@ -1499,7 +1546,7 @@
     "九星気学": ["本命星と月命星", "傾斜宮", "人間関係", "今年の運勢", "今後の流れ", "注意"],
     "マヤ暦": ["太陽の紋章", "銀河の音", "ウェイブスペル", "仕事", "人間関係", "注意"],
     "宿曜": ["あなたの宿", "仕事", "人間関係", "注意"], "インド占星術": ["月の星座", "仕事", "人間関係", "注意", "ダシャー"] };
-  const SKIP_NODE = ["note", "rs-consult", "rs-tabfolds", "rs-bridge", "rs-qa", "rs-ai-top", "rs-acc-h"];
+  const SKIP_NODE = ["note", "rs-consult", "rs-tabfolds", "rs-bridge", "rs-qa", "rs-ai-top", "rs-acc-h", "rs-openall"];
   // 文の切れ目で n 字までにする
   const cut = (s, n) => { s = s.replace(/[ \t]*\t[ \t]*/g, "：").replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim(); if (s.length <= n) return s; const k = s.lastIndexOf("。", n); return (k > n * 0.5 ? s.slice(0, k + 1) : s.slice(0, n) + "…"); };
   const textOf = h => { const t = document.createElement("div"); t.innerHTML = h; return t.textContent; };
@@ -1771,7 +1818,7 @@
     love: { title: "人間関係・恋愛", cat: "relations", tags: REL_TAGS, opp: { wide: "deep", deep: "wide", give: "free", free: "give", lead: "harmony", harmony: "lead", passion: "harmony" },
       who: "人間関係を見られる", unit: "関わり方", lead: "あなたの人との関わり方の軸は",
       oppText: (a, c) => "相手や場面で顔が変わります。普段は「" + a + "」ですが、心を許した相手や慣れた場では「" + c + "」の面が出ます。",
-      extra: () => '<p class="rs-small">特定の相手との相性は、サイドバーの「相性について」でお相手の生年月日を入れると、9つの占術で見られます。</p>',
+      extra: () => '<p class="rs-small">特定の相手との相性は、画面の上の「相性について」でお相手の生年月日を入れると、9つの占術で見られます。</p>',
       timeNote: "紫微斗数（夫妻宮）は生まれた時刻で決まるので、時刻が分からないときは数えていません。" },
     health: { title: "健康", cat: "health", tags: HEALTH_TAGS, opp: {}, who: "体の傾向を見られる", unit: "体の場所", lead: "体の気をつけどころは",
       extra: () => '<p class="rs-small">占いから見た体質の傾向で、生活の目安です。病気の診断ではありません。気になる症状があるときは、医療機関で相談してください。</p>',
@@ -2010,6 +2057,6 @@
     }
   }
 
-  global.RSynth = { buildSynthesis, askTime, typeCandidates, buildSynthesisHtml, systemOfRule, systemOfVoter, SYS, bridgeFor, decorateTabs, goTab, goSummary, topicHtml, topicIndexHtml, topicConclusion, qaListHtml, workReads, exportDigest, compatDigest, tabDigest, summaryConsultHtml, qaFor, archLines, ARCH_Q, pickTheme, setAmount, setDigestFull, isDigestFull, copyConsult, saveConsult, saveAnswer, clearAnswer, answerKey, goConsult, consultPrompt, buildToday, showDay, startCompat, neighborType, typeCloseness, openType, closeType, slugOf };
+  global.RSynth = { buildSynthesis, askTime, typeCandidates, buildSynthesisHtml, systemOfRule, systemOfVoter, SYS, bridgeFor, decorateTabs, goTab, goSummary, toggleAll, topicHtml, topicIndexHtml, topicConclusion, qaListHtml, workReads, exportDigest, compatDigest, tabDigest, summaryConsultHtml, qaFor, archLines, ARCH_Q, pickTheme, setAmount, setDigestFull, isDigestFull, copyConsult, saveConsult, saveAnswer, clearAnswer, answerKey, goConsult, consultPrompt, buildToday, showDay, startCompat, neighborType, typeCloseness, openType, closeType, slugOf };
   global.buildSynthesisHtml = buildSynthesisHtml;
 })(typeof window !== "undefined" ? window : globalThis);
