@@ -1973,14 +1973,14 @@
       set("decide", "本命星が" + hn.name, DEC_TAGS, BY_KY.decide[ky.honmei], "方位や日を選ぶなら、九星タブの「方位の吉凶」と総合鑑定の「今日」を使う。");
       set("money", "本命星が" + hn.name, MONEY_TAGS, BY_KY.money[ky.honmei]);
       set("love", "本命星が" + hn.name, REL_TAGS, BY_KY.love[ky.honmei]);
-      set("health", "本命星が" + hn.name, HEALTH_TAGS, BY_KY.health[ky.honmei], hn.health ? "九星では、" + esc(hn.health) + "とされる。" : "");
+      set("health", "本命星が" + hn.name, HEALTH_TAGS, BY_KY.health[ky.honmei]);
+      if (out.health) out.health.text = "<b>本命星が" + hn.name + "</b> → " + esc(hn.health);   // 言い伝えの紹介だけにし、体質としては言い切らない（総合鑑定の集計用の tags は前のまま）
       if (ky.honmei === 9) {
         const lead = "<b>本命星が九紫火星</b> → ";
         if (out.work) out.work.text = lead + "見過ごされた違いを、言葉や図、試作で人に見える形にする役。職種名より、課題の見立てから表現まで手を動かせる場面で考えます。";
         out.decide.text = lead + "直感は「どれを試すか」を選ぶ手掛かり。小さく試せることから始め、転職や大きな支出などは条件を比べてから決めます。";
         out.money.text = lead + "技や知識を「誰の何を解決する仕事か」が伝わる形にする、という読み。学びや道具への支出が収入になるとは限りません。";
         out.love.text = lead + "自分が大事にしたいことや、相手のよかった点を具体的に伝える。率直さを、相手も返事をしやすい伝え方に使います。";
-        out.health.text = "九星から体質、病気や血圧のリスクは判断できません。";
       }
     } else if (sys === "マヤ暦") {
       const seal = MAYA_SEALS[ma.seal];
@@ -2036,7 +2036,7 @@
       h += '<div class="rs-qa-row rs-qa-' + cls + '"><div class="rs-qa-k">' + label + '<span class="rs-qa-m">' + x.mark + QA_MARK[x.mark] + "</span></div>" +
         '<div class="rs-qa-v">' + (x.text ? x.text : x.time ? '<span class="rs-qa-dim">生まれた時刻を入れると出ます（' + sys + "は、ここを生まれた時刻で決めます）。</span>" : '<span class="rs-qa-dim">' + esc(x.none) + "</span>") + "</div></div>";
     });
-    if (a.health && a.health.text) h += '<p class="rs-small">健康は、占いから見た体質の傾向で、生活の目安です。気になる症状があるときは、医療機関で相談してください。</p>';
+    if (a.health && a.health.text) h += '<p class="rs-small">' + (sys === "九星気学" ? "" : "健康は、占いから見た体質の傾向で、生活の目安です。") + '気になる症状があるときは、医療機関で相談してください。</p>';
     return h + "</div>";
   }
   // 1つの知りたいことについて、9つの占術の答えを並べる（総合鑑定の分類用）
