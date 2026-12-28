@@ -1213,7 +1213,7 @@
       ...(digestFull ? ["- 渡した内容は長いですが、9つの占いすべてに目を通してから答える。前半に出てくる占いだけで書かない。どの占いを根拠にしたか分かるように書く"] : []),
       "- 上の内容に無い配置や条件を、確かめた事実のように付け足さない",
       "- 読み手は占いに詳しくない。専門用語は、使ったらその場で一言で説明する",
-      "- 決めつけず、毎日の行動・仕事・人づきあいの具体的な形にする。健康・お金・法律のことは一般的な目安にとどめる",
+      "- 決めつけず、毎日の行動・仕事・人づきあいの具体的な形にする。健康・お金・法律のことは一般的な目安にとどめ、体質や病気は占いから判断しない",
       "- 最後に、" + (compat ? "2人" : "この人") + "が続けて聞くとよい質問を3つ挙げる"].filter((x, n) => x || n !== 4).join("\n");
   }
   // その占術の計算値（総合の相談文の【2】〜【10】と同じ段）と、来年の材料。画面の文だけだと上昇点の度数などが渡らない（2026-12-24）
@@ -1266,7 +1266,7 @@
       ...(READ_ORDER[sys] && !compat && !isTentative(i) ? ["- " + sys + "の本来の読む順で根拠を組み立てる：" + READ_ORDER[sys] + "。下の画面の文の並び順にはこだわらない"] : []),
       "- 結果の中の「総合鑑定の中での" + sys + "」は、9つの占いをまとめた結果とこの占いの違い。違う点があれば、それが何を意味するかに触れる",
       "- 読み手は占いに詳しくない。専門用語は、使ったらその場で一言で説明する",
-      "- 決めつけず、毎日の行動・仕事・人づきあいの具体的な形にする。健康・お金・法律のことは一般的な目安にとどめる",
+      "- 決めつけず、毎日の行動・仕事・人づきあいの具体的な形にする。健康・お金・法律のことは一般的な目安にとどめ、体質や病気は占いから判断しない",
       "- 最後に、" + (compat ? "2人" : "この人") + "が続けて聞くとよい質問を3つ挙げる",
       "",
       "■ 基本情報",
@@ -1536,7 +1536,7 @@
     if (!s.top) return null;
     const t = T[s.top];
     // 文の作り方は知りたいこと別の画面と同じ（fmt がある分類は、それで文を閉じる）
-    return { key, title: cfg.title, cat: cfg.cat, label: t.label, text: cfg.fmt ? cfg.fmt(t) : (t.say || "") + (t.adv || ""),
+    return { key, title: cfg.title, cat: cfg.cat, label: t.label, text: cfg.fmt ? cfg.fmt(t) : (t.say || "") + (t.adv || "") + (cfg.note || ""),
       n: s.cnt[s.top].length, total: s.total, sys: s.cnt[s.top].map(x => SHORT[x] || x) };
   }
   // 総合鑑定の最初の画面に置く「知りたいことから見る」。各テーマの結論を1行ずつ、押すとその分類へ
@@ -1753,13 +1753,15 @@
     harmony: { label: "和を保って合わせる", say: "争いを避け、相手や場に合わせるのが上手です。周りを穏やかにします。" },
     passion: { label: "情熱的にまっすぐ", say: "好きな人にはまっすぐ気持ちを向け、思ったことをはっきり伝えます。熱いぶん、ぶつかることもあります。" },
   };
+  // 体の場所の札。どの場所になっても体質としては言い切らず、昔の占いでの対応と、誰にでも当てはまる習慣だけを書く（2026-12-28）
+  const HEALTH_NOTE = "昔からの見立てで、体質や病気の判断には使えません。";
   const HEALTH_TAGS = {
-    digest: { label: "胃腸", say: "気持ちの疲れが胃腸に出やすいほうです。食事の時間をそろえ、忙しい日ほど温かいものをゆっくり食べるのが目安です。" },
-    circ: { label: "冷えと巡り", say: "体が冷えたり、巡りが滞ったりしやすいほうです。首・お腹・足首を冷やさず、軽く体を動かす習慣が目安です。" },
-    head: { label: "頭・目・のぼせ", say: "頑張ると頭や目に熱がこもりやすいほうです。画面から離れる時間と、早めに休む日を決めておくのが目安です。" },
-    breath: { label: "のど・呼吸・肌", say: "季節の変わり目に、のどや呼吸、肌に出やすいほうです。乾燥を避け、深い呼吸を意識するのが目安です。" },
-    bones: { label: "肩・腰・関節", say: "体がこわばりやすく、肩・腰・膝に疲れがたまりやすいほうです。同じ姿勢を続けず、伸ばす時間をとるのが目安です。" },
-    nerves: { label: "神経・眠り", say: "考えごとが続くと眠りが浅くなりやすいほうです。寝る前の画面を減らし、眠る時刻をそろえるのが目安です。" },
+    digest: { label: "胃腸", say: "食事の時間をそろえているかを見直すきっかけにどうぞ。" },
+    circ: { label: "冷えと巡り", say: "軽く体を動かす時間があるかを見直すきっかけにどうぞ。" },
+    head: { label: "頭・目・のぼせ", say: "画面から離れる時間があるかを見直すきっかけにどうぞ。" },
+    breath: { label: "のど・呼吸・肌", say: "部屋の乾燥や換気を見直すきっかけにどうぞ。" },
+    bones: { label: "肩・腰・関節", say: "同じ姿勢が続いていないかを見直すきっかけにどうぞ。" },
+    nerves: { label: "神経・眠り", say: "眠る時刻をそろえているかを見直すきっかけにどうぞ。" },
   };
   const DEC_TAGS = {
     gut: { label: "直感で決める", say: "考えすぎるより、最初に感じたほうを選ぶとうまくいきます。", adv: "具体的には、三秒で答えるつもりで「どちらに惹かれるか」を自分に聞きます。" },
@@ -1838,8 +1840,8 @@
       oppText: (a, c) => "相手や場面で顔が変わります。普段は「" + a + "」ですが、心を許した相手や慣れた場では「" + c + "」の面が出ます。",
       extra: () => '<p class="rs-small">特定の相手との相性は、画面の上の「相性について」でお相手の生年月日を入れると、9つの占術で見られます。</p>',
       timeNote: "紫微斗数（夫妻宮）は生まれた時刻で決まるので、時刻が分からないときは数えていません。" },
-    health: { title: "健康", cat: "health", tags: HEALTH_TAGS, opp: {}, who: "体の傾向を見られる", unit: "体の場所", lead: "体の気をつけどころは",
-      extra: () => '<p class="rs-small">占いから見た体質の傾向で、生活の目安です。病気の診断ではありません。気になる症状があるときは、医療機関で相談してください。</p>',
+    health: { title: "健康", cat: "health", tags: HEALTH_TAGS, opp: {}, who: "体の場所を扱う", unit: "体の場所", lead: "昔の占いが体に当てた場所で、いちばん多いのは", note: "昔の占いでの対応で、体質や病気の判断には使えません。",
+      extra: () => '<p class="rs-small">昔の占いでの対応を集めたもので、体質や病気の判断には使えません。習慣の話は、誰にでも当てはまる目安です。気になる症状があるときは、医療機関で相談してください。</p>',
       timeNote: "紫微斗数（疾厄宮）は生まれた時刻で決まるので、時刻が分からないときは数えていません。" },
     like: { title: "好き嫌い・大事なこと", cat: "values", tags: VAL_TAGS, opp: { freedom: "stability", stability: "freedom" }, who: "好き嫌いを見られる", unit: "大事なこと", lead: "あなたがいちばん大事にしているのは",
       oppText: (a, c) => "二つの気持ちを両方持っています。「" + a + "」を大事にしながら、「" + c + "」も手放したくない。どちらを優先するか迷ったら、長く続くほうを選ぶと後悔が少なくなります。",
@@ -1883,6 +1885,9 @@
     const tagLine = (TAGS, tags, extra) => (tags = (tags || []).filter(t => TAGS[t])).length ? "「" + tags.map(t => TAGS[t].label).join("」「") + "」。" + TAGS[tags[0]].say + (TAGS[tags[0]].adv || "") + (extra || "") : "";
     // 文と一緒に、札（tags）と材料（what）も持つ＝総合鑑定のまとめで数える
     const set = (topic, what, TAGS, tags, extra) => { const t = tagLine(TAGS, tags, extra); if (t) out[topic] = { text: "<b>" + esc(what) + "</b> → " + t, tags: (tags || []).filter(x => TAGS[x]), what }; };
+    // 健康: 言い伝えの紹介だけを出す。tags は総合鑑定で数えるために持つ
+    const setHealth = (what, tags, say) => { set("health", what, HEALTH_TAGS, tags);
+      if (out.health) out.health.text = "<b>" + esc(what) + "</b> → " + (say || sys + "では、「" + out.health.tags.map(t => HEALTH_TAGS[t].label).join("」「") + "」に当てます。") + HEALTH_NOTE; };
     const pick = (o, k) => (o && o[k]) || null;
     const rd = n => (typeof n !== "undefined" ? n : null);
     const SR = rd(typeof SHUKUYO_READ !== "undefined" ? SHUKUYO_READ : null), JR = rd(typeof JYOTISH_READ !== "undefined" ? JYOTISH_READ : null);
@@ -1901,7 +1906,7 @@
       if (d.houses) set("money", "2ハウス（お金の部屋）が" + SIGN12[signOf(d.houses[1])], MONEY_TAGS, BY_SIGN.money[signOf(d.houses[1])]);
       set("love", "月が" + SIGN12[moonI] + (venus ? "、金星が" + SIGN12[signOf(venus.lon)] : ""), REL_TAGS, BY_SIGN.love[moonI], venus ? "恋愛では" + esc(first(planetInSign("金星", SIGN12[signOf(venus.lon)]))) : "");
       const SIGN_BODY = ["頭・顔", "のど・首", "腕・肺・神経", "胃・胸", "心臓・背中", "腸・お腹", "腰・腎臓", "生殖器・排泄", "腿・肝臓", "骨・膝・歯", "足首・血のめぐり", "足・免疫"];
-      set("health", "太陽が" + SIGN12[sunI] + "（星座が受け持つ体の場所）", HEALTH_TAGS, BY_SIGN.health[sunI], "西洋占星術では、" + SIGN12[sunI] + "は" + SIGN_BODY[sunI] + "を受け持つとされる。");
+      setHealth("太陽が" + SIGN12[sunI], BY_SIGN.health[sunI], "西洋占星術では、" + SIGN12[sunI] + "を" + SIGN_BODY[sunI] + "に当てます。");
     } else if (sys === "四柱推命") {
       out.self = { text: "<b>日主が" + d.day.stem + "</b> → " + esc(two(dayMasterTheme(d.day.stem))) };
       set("like", "日主が" + d.day.stem, VAL_TAGS, BY_STEM.like[d.day.stem]);
@@ -1926,8 +1931,8 @@
       set("love", "日主が" + d.day.stem + "・日支が" + d.day.branch, REL_TAGS, BY_STEM.love[d.day.stem]);
       const wx = d.wx || {}, els = ["木", "火", "土", "金", "水"], mx = els.reduce((a, b) => wx[b] > wx[a] ? b : a), mn = els.reduce((a, b) => wx[b] < wx[a] ? b : a);
       const EL_BODY = { "木": "木は目・筋・肝", "火": "火は心臓・血のめぐり", "土": "土は胃腸", "金": "金は肺・のど・肌", "水": "水は腎・冷え" };
-      set("health", "五行で" + mx + "が多く、" + mn + "が少ない", HEALTH_TAGS, [...new Set([...(EL_HEALTH[mx] || []), ...((wx[mn] || 0) <= 1 ? EL_HEALTH[mn] || [] : [])])],
-        "四柱推命では五行が体の場所を受け持つ（" + EL_BODY[mx] + "、" + EL_BODY[mn] + "）。多すぎる五行も少なすぎる五行も、その場所に出やすいと見る。");
+      setHealth("五行で" + mx + "が多く、" + mn + "が少ない", [...new Set([...(EL_HEALTH[mx] || []), ...((wx[mn] || 0) <= 1 ? EL_HEALTH[mn] || [] : [])])],
+        "四柱推命では、五行を体の場所に当てます（" + EL_BODY[mx] + (mx === mn ? "" : "、" + EL_BODY[mn]) + "）。");
     } else if (sys === "紫微斗数") {
       if (timeKnown) {
         const life = zwPalace(d, "命宮"), zl = typeof ZW_LIFE !== "undefined" ? ZW_LIFE : {};
@@ -1942,7 +1947,7 @@
         const ml = zwPalace(d, "命宮"); if (ml) set("decide", ml.text, DEC_TAGS, tagsOf(ZW_BY.decide, ml.st));
         const zc = zwPalace(d, "財帛宮"); if (zc) set("money", zc.text, MONEY_TAGS, tagsOf(ZW_BY.money, zc.st));
         const fq = zwPalace(d, "夫妻宮"); if (fq) set("love", fq.text, REL_TAGS, tagsOf(ZW_BY.love, fq.st));
-        const jy = zwPalace(d, "疾厄宮"); if (jy) set("health", jy.text, HEALTH_TAGS, tagsOf(ZW_BY.health, jy.st));
+        const jy = zwPalace(d, "疾厄宮"); if (jy) setHealth(jy.text, tagsOf(ZW_BY.health, jy.st));
       }
     } else if (sys === "算命学") {
       const c = sm.stars.center;
@@ -1954,7 +1959,7 @@
       set("decide", "中心星が" + c, DEC_TAGS, BY_CENTER.decide[c]);
       set("money", "中心星が" + c, MONEY_TAGS, BY_CENTER.money[c]);
       set("love", "中心星が" + c, REL_TAGS, BY_CENTER.love[c]);
-      out.health = { text: "<b>十二大従星のエネルギー</b> → 合計" + (sm.juuniYear.e + sm.juuniMonth.e + sm.juuniDay.e) + "/36点。" + ((sm.juuniYear.e + sm.juuniMonth.e + sm.juuniDay.e) >= 20 ? "体力のある高エネルギー型。無理がきくぶん、休むのを忘れやすい。" : (sm.juuniYear.e + sm.juuniMonth.e + sm.juuniDay.e) >= 12 ? "ほどよいバランス型。疲れたら早めに休めば大きく崩れにくい。" : "省エネ型。体力を一度に使い切らず、こまめに休むと力が続く。") };
+      out.health = { text: "<b>十二大従星のエネルギー</b> → 合計" + (sm.juuniYear.e + sm.juuniMonth.e + sm.juuniDay.e) + "/36点。算命学では、生まれ持ったエネルギーの量と読む点数です（20点以上が大きい、12〜19点が中くらい、11点以下が控えめ）。体力や体の強さを測ったものではありません。" };
     } else if (sys === "数秘術") {
       const lp = nu.lifePath, m = (NM && NM[lp]) || {};
       out.self = { text: "<b>ライフパス" + lp + "（" + esc(m.title || "") + "）</b> → " + esc(two(m.desc)) };
@@ -1973,8 +1978,7 @@
       set("decide", "本命星が" + hn.name, DEC_TAGS, BY_KY.decide[ky.honmei], "方位や日を選ぶなら、九星タブの「方位の吉凶」と総合鑑定の「今日」を使う。");
       set("money", "本命星が" + hn.name, MONEY_TAGS, BY_KY.money[ky.honmei]);
       set("love", "本命星が" + hn.name, REL_TAGS, BY_KY.love[ky.honmei]);
-      set("health", "本命星が" + hn.name, HEALTH_TAGS, BY_KY.health[ky.honmei]);
-      if (out.health) out.health.text = "<b>本命星が" + hn.name + "</b> → " + esc(hn.health);   // 言い伝えの紹介だけにし、体質としては言い切らない（総合鑑定の集計用の tags は前のまま）
+      setHealth("本命星が" + hn.name, BY_KY.health[ky.honmei], esc(hn.health.replace(HEALTH_NOTE, "")));
       if (ky.honmei === 9) {
         const lead = "<b>本命星が九紫火星</b> → ";
         if (out.work) out.work.text = lead + "見過ごされた違いを、言葉や図、試作で人に見える形にする役。職種名より、課題の見立てから表現まで手を動かせる場面で考えます。";
@@ -2012,7 +2016,7 @@
       const jr = pick(JR, RS[rMoon].n);
       out.love = { text: "<b>月のラーシが" + RS[rMoon].n + "</b> → 「" + (BY_SIGN.love[rMoon] || []).map(t => REL_TAGS[t].label).join("」「") + "」。" + esc(jr ? jr.people : ""),
         tags: BY_SIGN.love[rMoon] || [], what: "月のラーシが" + RS[rMoon].n };
-      set("health", "月のラーシが" + RS[rMoon].n, HEALTH_TAGS, BY_SIGN.health[rMoon], jr ? esc(jr.care) : "");
+      setHealth("月のラーシが" + RS[rMoon].n, BY_SIGN.health[rMoon]);
     }
     // 印・時刻・見ないもの
     QA.forEach(([k], i) => {
@@ -2036,7 +2040,7 @@
       h += '<div class="rs-qa-row rs-qa-' + cls + '"><div class="rs-qa-k">' + label + '<span class="rs-qa-m">' + x.mark + QA_MARK[x.mark] + "</span></div>" +
         '<div class="rs-qa-v">' + (x.text ? x.text : x.time ? '<span class="rs-qa-dim">生まれた時刻を入れると出ます（' + sys + "は、ここを生まれた時刻で決めます）。</span>" : '<span class="rs-qa-dim">' + esc(x.none) + "</span>") + "</div></div>";
     });
-    if (a.health && a.health.text) h += '<p class="rs-small">' + (sys === "九星気学" ? "" : "健康は、占いから見た体質の傾向で、生活の目安です。") + '気になる症状があるときは、医療機関で相談してください。</p>';
+    if (a.health && a.health.text) h += '<p class="rs-small">気になる症状があるときは、医療機関で相談してください。</p>';
     return h + "</div>";
   }
   // 1つの知りたいことについて、9つの占術の答えを並べる（総合鑑定の分類用）
