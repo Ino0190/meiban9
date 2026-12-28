@@ -414,6 +414,22 @@
       ? Object.assign({}, x, { label: "まとめる力", desc: "前に出るより、裏で方向を決めて人を動かす" }) : x;
   }
 
+  // 先頭では判定ルールの票を断定に使わず、既存の占術別集計から一致と割れを1件ずつ見せる。
+  function heroEvidence(axes) {
+    const grade = { clear: 2, lean: 1 };
+    const aligned = axes.filter(a => grade[a.level]).sort((a, b) =>
+      grade[b.level] - grade[a.level] ||
+      (b.winSys.length - b.loseSys.length) - (a.winSys.length - a.loseSys.length))[0];
+    const divided = [...axes].reverse().find(a =>
+      a.level === "split" && a.winSys.length && a.loseSys.length);
+    const lines = [
+      aligned && aligned.q + "：「" + aligned.short + "」を示す占術が多め。",
+      divided && divided.q + "：「" + divided.short + "」と「" + divided.otherShort + "」に読みが分かれました。",
+    ].filter(Boolean);
+    return lines.length ? '<div class="rs-hero-evidence"><b>今回の読み</b>' +
+      lines.map(line => '<p>' + esc(line) + '</p>').join("") + '</div>' : "";
+  }
+
   function buildSynthesisHtml(d) {
     const r = buildSynthesis(d);
     const t = r.type;
@@ -431,13 +447,16 @@
       '<div class="rs-kicker">あなたは</div>' +
       '<div class="rs-type">' + esc(t.name) + "</div>" +
       (nb ? '<div class="rs-near" title="' + esc(nb.axis) + 'の軸が僅差">' + esc(nb.name) + "寄り</div>" : "") +
-      '<div class="rs-desc">' + esc(t.desc) + "</div>" +
+      '<div class="rs-desc">' + esc(t.heroDesc || t.desc) + "</div>" +
       (r.paradox.length && !/undefined/.test(r.paradox[0]) ? '<p class="rs-para1">' + esc(r.paradox[0]) + "</p>" : "") +
+      heroEvidence(r.axes) +
+      '<button type="button" class="rs-share rs-hero-why" aria-controls="rs-why-details" onclick="RSynth.openWhy()">なぜこのタイプ？</button>' +
+      (d.tm !== "known" ? '<p class="rs-hero-input-note">出生時刻なし：時刻が必要な項目は未判定です。</p>' : "") +
       candidateHtml(d, t.name) +
       '<ul class="rs-top3">' + r.top.map(x => "<li>" + traitView(x, r.tj).label + "</li>").join("") + "</ul>" +
       (selfMode ? (() => { try { return typeChangeNote(r.tj, d); } catch (e) { console.warn("前のタイプとの比較でエラー:", e); return ""; } })() : "") +
       '<div class="rs-actions">' +
-      '<button type="button" class="rs-share" onclick="shareTypeResult()">結果をシェア</button>' +
+      '<button type="button" class="rs-share rs-share-sub" onclick="shareTypeResult()">結果をシェア</button>' +
       (selfMode ? '<button type="button" class="rs-share rs-share-sub" onclick="RSynth.startCompat()">相性を見る</button>' : "") +
       '</div><button type="button" class="rs-story-link" onclick="saveStoryImage()">ストーリー用の縦長画像を保存</button>' +
       '<div id="share-status" class="rs-small"></div>' +
@@ -474,12 +493,11 @@
     }
 
     // ── 3. なぜこのタイプ？（4つの軸と占術の一致・強みの内訳）──畳む
-    const conf = r.tj.confidence;
-    const confNote = (d.tm === "unknown" ? "出生時刻が不明なので、時刻が要る判定（アセンダント・命宮・時柱）は使っていない。生まれた時刻を入れると確かさが上がる。" : "") +
+    const confNote = (d.tm !== "known" ? "出生時刻を入れていないので、アセンダント・命宮・時柱など時刻が必要な項目は判定に使っていません。" : "") +
       "羅占盤タイプは、9つの占術の結果を4つの軸に振り分けて数える、羅占盤が独自に作った16の分類です（伝統的な占術そのものではありません）。" +
       "2026年10月に「視野」の軸の数え方を見直しました（16タイプの出方が偏っていたため）。前と違うタイプが出ることがあります。";
-    h += '<details class="rs-fold rs-why-fold"><summary>なぜ' + esc(t.name) + "？<span>9つの占術がそれぞれ何を見てそう判断したか（判定の確かさ: " + conf + "）</span></summary><div class=\"rs-fold-body\">";
-    h += '<section class="rs-sec"><h3>9つの占術が一致したところ</h3>' +
+    h += '<details id="rs-why-details" class="rs-fold rs-why-fold"><summary>なぜ' + esc(t.name) + "？<span>9つの占術がどこで一致し、どこで分かれたか</span></summary><div class=\"rs-fold-body\">";
+    h += '<section class="rs-sec"><h3>9つの占術が一致したところ・分かれたところ</h3>' +
       '<p class="rs-lead">占術ごとに見方は違う。同じ方向を指した占術が多いほど、その傾向がはっきり出ている。<b>占術の名前を押すと、その占術が何を見てそう判断したかが分かる。</b></p>' +
       '<div class="rs-axes">' +
       r.axes.map(a => {
@@ -507,7 +525,7 @@
         '<div class="rs-axis-sys">' + dots(x.sys, "on") + '<span class="rs-names">' + names(x.sys) + "</span></div>" +
         (matNote(x.sys) ? '<p class="rs-small rs-count-note">' + matNote(x.sys) + "</p>" : "") + "</li>").join("") +
       "</ol></section>";
-    h += '<p class="rs-small">判定の確かさ: <b>' + conf + "</b>。" + confNote + "</p>";
+    h += '<p class="rs-small">' + esc(confNote) + "</p>";
     h += "</div></details>";
 
     // ── 4. これからの流れ（今の時期と次の変わり目）──畳む
@@ -1802,7 +1820,7 @@
     decide: { "紫微": ["act"], "天府": ["wait"], "太陽": ["act"], "太陰": ["wait"], "武曲": ["act"], "廉貞": ["act"], "天機": ["think"], "天同": ["wait"], "貪狼": ["gut"], "巨門": ["think"], "天相": ["talk"], "天梁": ["wait"], "七殺": ["act"], "破軍": ["act"] },
   };
   const EL_HEALTH = { "木": ["head", "bones"], "火": ["circ", "head"], "土": ["digest"], "金": ["breath"], "水": ["circ"] };
-  const YEAR_PALACE = { 1: "坎宮＝低迷・忍耐の年。無理に動かず、学び直しと体づくりに向く", 2: "坤宮＝準備・基盤固めの年。地道な努力が数年後の実りを決める", 3: "震宮＝発展・スタートの年。新しく始めることに向く", 4: "巽宮＝整備・信用の年。人の紹介や遠方からの話が来やすい",
+  const YEAR_PALACE = { 1: "坎宮＝低迷・忍耐の年。無理に動かず、学び直しと体づくりに向く", 2: "坤宮＝準備・基盤固めの年。地道な努力が数年後の実りを決める", 3: "震宮＝発展・スタートの年。新しく始めることに向く", 4: "巽宮＝整備・信用の年。約束を整理し、すでにある縁を結び直す時期と読む",
     5: "中宮＝9年に一度の節目の年。新しく始めるより、今あるものを整える", 6: "乾宮＝充実・完成の年。責任ある役が回ってくる", 7: "兌宮＝収穫・喜びの年。人との交流が増え、お金の巡りもよい", 8: "艮宮＝変化・転換の年。続けるかやめるかを決める場面がある", 9: "離宮＝注目・表舞台の年。努力が人に知られ、名前が出る" };
   // 総合鑑定の「9つの占術をまとめると」の設定（cat＝総合鑑定の分類）
   const TOPIC_CFG = {
@@ -1956,6 +1974,14 @@
       set("money", "本命星が" + hn.name, MONEY_TAGS, BY_KY.money[ky.honmei]);
       set("love", "本命星が" + hn.name, REL_TAGS, BY_KY.love[ky.honmei]);
       set("health", "本命星が" + hn.name, HEALTH_TAGS, BY_KY.health[ky.honmei], hn.health ? "九星では、" + esc(hn.health) + "とされる。" : "");
+      if (ky.honmei === 9) {
+        const lead = "<b>本命星が九紫火星</b> → ";
+        if (out.work) out.work.text = lead + "見過ごされた違いを、言葉や図、試作で人に見える形にする役。職種名より、課題の見立てから表現まで手を動かせる場面で考えます。";
+        out.decide.text = lead + "直感は「どれを試すか」を選ぶ手掛かり。小さく試せることから始め、転職や大きな支出などは条件を比べてから決めます。";
+        out.money.text = lead + "技や知識を「誰の何を解決する仕事か」が伝わる形にする、という読み。学びや道具への支出が収入になるとは限りません。";
+        out.love.text = lead + "自分が大事にしたいことや、相手のよかった点を具体的に伝える。率直さを、相手も返事をしやすい伝え方に使います。";
+        out.health.text = "九星から体質、病気や血圧のリスクは判断できません。";
+      }
     } else if (sys === "マヤ暦") {
       const seal = MAYA_SEALS[ma.seal];
       out.self = { text: "<b>太陽の紋章が" + seal.n + "・音" + ma.tone + "</b> → " + esc(seal.desc) + " 音" + ma.tone + "は「" + esc(first(MAYA_TONES[ma.tone])).replace(/。$/, "") + "」。" };
@@ -2046,6 +2072,16 @@
       el.classList.remove("rs-flash"); void el.offsetWidth; el.classList.add("rs-flash");
     }
   }
+  function openWhy() {
+    const fold = document.getElementById("rs-why-details");
+    if (!fold) return;
+    fold.open = true;
+    const summary = fold.querySelector("summary");
+    if (summary) summary.focus({ preventScroll: true });
+    const tabs = document.querySelector(".tabs");
+    const off = (tabs ? Math.max(0, tabs.getBoundingClientRect().bottom) : 0) + 12;
+    window.scrollTo({ top: window.scrollY + fold.getBoundingClientRect().top - off });
+  }
   function goSummary() {
     if (typeof setTab === "function") setTab(10);
     const fold = document.querySelector(".rs-why-fold");
@@ -2057,6 +2093,6 @@
     }
   }
 
-  global.RSynth = { buildSynthesis, askTime, typeCandidates, buildSynthesisHtml, systemOfRule, systemOfVoter, SYS, bridgeFor, decorateTabs, goTab, goSummary, toggleAll, topicHtml, topicIndexHtml, topicConclusion, qaListHtml, workReads, exportDigest, compatDigest, tabDigest, summaryConsultHtml, qaFor, archLines, ARCH_Q, pickTheme, setAmount, setDigestFull, isDigestFull, copyConsult, saveConsult, saveAnswer, clearAnswer, answerKey, goConsult, consultPrompt, buildToday, showDay, startCompat, neighborType, typeCloseness, openType, closeType, slugOf };
+  global.RSynth = { buildSynthesis, askTime, typeCandidates, buildSynthesisHtml, systemOfRule, systemOfVoter, SYS, bridgeFor, decorateTabs, goTab, goSummary, openWhy, toggleAll, topicHtml, topicIndexHtml, topicConclusion, qaListHtml, workReads, exportDigest, compatDigest, tabDigest, summaryConsultHtml, qaFor, archLines, ARCH_Q, pickTheme, setAmount, setDigestFull, isDigestFull, copyConsult, saveConsult, saveAnswer, clearAnswer, answerKey, goConsult, consultPrompt, buildToday, showDay, startCompat, neighborType, typeCloseness, openType, closeType, slugOf };
   global.buildSynthesisHtml = buildSynthesisHtml;
 })(typeof window !== "undefined" ? window : globalThis);
