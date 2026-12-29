@@ -695,6 +695,8 @@ a.rs-go:hover{color:#6a4e10}
 .rs-chip{font-family:inherit;font-size:15px;padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--text);cursor:pointer}
 .rs-chip[aria-pressed="true"]{border-color:var(--gold);background:#fdf6e8;color:#6a4e10;font-weight:700}
 .rs-q{display:block;width:100%;box-sizing:border-box;font-family:inherit;font-size:16px;line-height:1.7;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);resize:vertical}
+.rs-consult [hidden]{display:none !important}
+.rs-prompt-preview{margin:14px 0}.rs-prompt-preview summary{color:var(--gold);cursor:pointer}.rs-prompt-preview textarea{display:block;width:100%;margin:6px 0}
 .rs-consult-copy{margin:16px auto 0}
 .rs-consult-save{margin:10px auto 0;padding:10px 24px;font-size:15px;font-weight:400}
 .rs-consult-msg{min-height:22px;font-size:15px;color:var(--gold);margin:8px 0 4px;text-align:center}
@@ -846,7 +848,7 @@ a.rs-go:hover{color:#6a4e10}
     <div style="font-size:12px; color:var(--muted); margin-top:3px;">右の欄に8桁（例：19990707）で入力すると自動設定。1920〜2080年生まれに対応</div>
 
     <details class="more-input" id="more-input">
-      <summary>出生時刻・性別・出生地を追加する（読める項目が増えます）</summary>
+      <summary>出生時刻・性別・出生地・姓名を追加する（任意）</summary>
       <div class="more-input-body">
         <div class="label">出生時刻</div>
         <div class="row">
@@ -866,6 +868,9 @@ a.rs-go:hover{color:#6a4e10}
 
         <label class="label" for="birthplace">出生地</label>
         <select id="birthplace" class="bp-select"><option value="">選ばない</option></select>
+        <label class="label" for="birth-name">出生時の姓名（数秘術用・任意）</label>
+        <input type="text" id="birth-name" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="例：Hana Mori">
+        <div class="more-input-note">ローマ字で入力してください。姓名の文字は保存せず、鑑定には計算した数だけを使います。</div>
         <div class="more-input-note">時刻があると、上昇点（西洋・インド）と命宮（紫微斗数）まで読める。出生地は時刻と合わせて上昇点を出すのに使う。海外で生まれた方は、時刻を日本時間に直して入れてください（上昇点は出しません）。性別は四柱推命・紫微斗数の10年ごとの運の向きに使う。</div>
       </div>
     </details>
@@ -901,6 +906,9 @@ a.rs-go:hover{color:#6a4e10}
 
       <label class="label" for="birthplace-b">出生地</label>
       <select id="birthplace-b" class="bp-select"><option value="">選ばない</option></select>
+        <label class="label" for="birth-name-b">お相手の出生時の姓名（数秘術用・任意）</label>
+        <input type="text" id="birth-name-b" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="例：Hana Mori">
+        <div class="more-input-note">ローマ字で入力してください。姓名の文字は保存せず、鑑定には計算した数だけを使います。</div>
       <!-- 相手の生年月日を知らない人に何も返せないのが一番大きな穴だった（2026-10-22）。カードの相談へ回す -->
       <div class="more-input-note" style="margin-top:10px;">お相手の生年月日が分からないときは、9占術の相性は出せません。<a href="#" onclick="goToTarot('好きな人との今の関係と、これからどうなるか', 'cross'); return false;" style="color:var(--gold);">カードで今の関係を読む</a>ことはできます。</div>
     </div>
@@ -1027,8 +1035,8 @@ a.rs-go:hover{color:#6a4e10}
 </div>
 
 <script src="lunar-data.js?v=2"></script>
-<script src="type-judge.js?v=15"></script>
-<script src="synthesis.js?v=39"></script>
+<script src="type-judge.js?v=16"></script>
+<script src="synthesis.js?v=41"></script>
 <script>
 /* ============ 共通定数 ============ */
 // GAS WebApp URL（デプロイ後にここを書き換え）
@@ -1150,34 +1158,40 @@ function planetLongitude(name, jd){
   return norm360(e.L + e.n*T);
 }
 
-// 地方恒星時（度）。lon＝出生地の東経（2026-10-19 出生地を都道府県で選べるようにした。無ければ135°＝日本標準時の子午線）
-function localSiderealDeg(jd, lon){
-  const T = (jd - 2451545.0)/36525;
-  return norm360(280.46061837 + 360.98564736629*(jd - 2451545.0) + 0.000387933*T*T + (lon == null ? 135 : lon));
+// Meeus, Astronomical Algorithms, ch. 12, 22. 章動の主要4項（度）。
+function earthOrientation(jd) {
+  const T = (jd - 2451545) / 36525, rad = Math.PI / 180;
+  const node = (125.04452 - 1934.136261 * T) * rad;
+  const sun2 = 2 * (280.4665 + 36000.7698 * T) * rad;
+  const moon2 = 2 * (218.3165 + 481267.8813 * T) * rad;
+  const dPsi = (-17.20 * Math.sin(node) - 1.32 * Math.sin(sun2) - 0.23 * Math.sin(moon2) + 0.21 * Math.sin(2 * node)) / 3600;
+  const dEps = (9.20 * Math.cos(node) + 0.57 * Math.cos(sun2) + 0.10 * Math.cos(moon2) - 0.09 * Math.cos(2 * node)) / 3600;
+  const meanEps = (84381.448 - 46.8150 * T - 0.00059 * T*T + 0.001813 * T*T*T) / 3600;
+  return { dPsi, eps: meanEps + dEps };
 }
-// ASC（上昇点）。lat＝北緯（無ければ35°）
-function ascendant(jd, lat, lon){
-  const R = Math.PI/180, eps = 23.4393*R, th = localSiderealDeg(jd, lon)*R, phi = (lat||35)*R;
+
+function localSiderealDeg(jd, lon, orientation = earthOrientation(jd)) {
+  const T = (jd - 2451545) / 36525;
+  const gmst = 280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * T*T - T*T*T / 38710000;
+  return norm360(gmst + orientation.dPsi * Math.cos(orientation.eps * Math.PI / 180) + (lon ?? 135));
+}
+
+function ascendant(jd, lat, lon, orientation = earthOrientation(jd)) {
+  const R = Math.PI/180, eps = orientation.eps*R, th = localSiderealDeg(jd, lon, orientation)*R, phi = (lat ?? 35)*R;
   return norm360(Math.atan2(Math.cos(th), -(Math.sin(th)*Math.cos(eps) + Math.tan(phi)*Math.sin(eps))) / R);
 }
 
-// MC（天頂、Medium Coeli）
-function midheaven(jd, lon) {
-  const T = (jd - 2451545.0) / 36525;
-  let GMST = 280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * T * T;
-  GMST = norm360(GMST);
-  const LST = norm360(GMST + (lon == null ? 135 : lon));
-  const eps = 23.4393 * Math.PI / 180;
-  const lstR = LST * Math.PI / 180;
-  let mc = Math.atan2(Math.sin(lstR), Math.cos(lstR) * Math.cos(eps)) * 180 / Math.PI;
-  return norm360(mc);
+function midheaven(jd, lon, orientation = earthOrientation(jd)) {
+  const R = Math.PI/180, th = localSiderealDeg(jd, lon, orientation)*R;
+  return norm360(Math.atan2(Math.sin(th), Math.cos(th) * Math.cos(orientation.eps*R)) / R);
 }
 
 // プラシーダス（半弧の3等分を反復計算）
 function placidusHouses(jd, lat, lon) {
-  const R = Math.PI/180, eps = 23.4393*R, phi = (lat||35)*R;
-  const ramc = localSiderealDeg(jd, lon);
-  const asc = ascendant(jd, lat, lon), mc = midheaven(jd, lon);
+  const orientation = earthOrientation(jd);
+  const R = Math.PI/180, eps = orientation.eps*R, phi = (lat ?? 35)*R;
+  const ramc = localSiderealDeg(jd, lon, orientation);
+  const asc = ascendant(jd, lat, lon, orientation), mc = midheaven(jd, lon, orientation);
   const eclOfRA = ra => norm360(Math.atan2(Math.sin(ra*R), Math.cos(ra*R)*Math.cos(eps)) / R);
   // f＝半弧の割合。above＝MC〜ASC（11・12室）、それ以外＝ASC〜IC（2・3室）
   const cusp = (f, above) => {
@@ -1671,7 +1685,7 @@ function setShichuDayBoundary(v, tab){
   if (!currentData) return;
   const t = tab === 2 ? 2 : 1;
   const p2 = n => String(n).padStart(2, "0");
-  const again = p => calcPersonData(`${p.y}-${p2(p.m)}-${p2(p.d)}`, p.tm === "known" ? `${p2(p.h)}:${p2(p.mi)}` : "", p.tm, p.sex, p.bp);
+  const again = p => calcPersonData(`${p.y}-${p2(p.m)}-${p2(p.d)}`, p.tm === "known" ? `${p2(p.h)}:${p2(p.mi)}` : "", p.tm, p.sex, p.bp, p.nameNumbers);
   currentData = again(currentData);
   if (dataB) { const rt = dataB.relType; dataB = again(dataB); dataB.relType = rt; }
   window._quietRender = true;
@@ -1684,10 +1698,11 @@ function setShichuDayBoundary(v, tab){
 // 生年月日の対応範囲。天体の表（ephemeris-data.js 1919-12〜2081-03）と旧暦の表（lunar-data.js 1918-12〜2081-11）の中で、
 // 前後に節入り・補間の余白を取った範囲。旧版は入力欄が1900〜2099年で、表の外は誤差が数十度ある簡略式に落ちていた（2026-10-20 監査）
 const BD_MIN = "1920-01-01", BD_MAX = "2080-12-31";
+const LUNAR_LOAD_MSG = "旧暦の月表を読み込めませんでした。ページを再読み込みしてください。";
 const BD_RANGE_MSG = "生年月日は1920年1月1日〜2080年12月31日の範囲で入力してください（天体の位置と旧暦の表がこの範囲です）";
 function bdInRange(bd){ return /^\d{4}-\d{2}-\d{2}$/.test(bd || "") && bd >= BD_MIN && bd <= BD_MAX; }
 
-function calcPersonData(bd, bt, tm, sex, bp) {
+function calcPersonData(bd, bt, tm, sex, bp, nameNumbers = null) {
   bp = normBirthplace(bp);
   const [y,m,d] = bd.split("-").map(Number);
   // 時刻が分からないときは正午で計算する（2026-10-19。以前は05:00で、月の星座が本当の時刻と違う人が14.7%→正午で10.9%）。
@@ -1702,8 +1717,9 @@ function calcPersonData(bd, bt, tm, sex, bp) {
   // 時刻が分からないとき、その日のうちに月の星座・ナクシャトラが変わるか（0:00と23:59で比べる）
   let moonDay = null;
   if (!hourKnown) {
-    const m0 = getMoonLon(julianDay(y,m,d,0,0)), m1 = getMoonLon(julianDay(y,m,d,23,59));
-    moonDay = { start: m0, end: m1, signChanges: signOf(m0) !== signOf(m1) };
+    const j0 = julianDay(y,m,d,0,0), j1 = julianDay(y,m,d,23,59);
+    const m0 = getMoonLon(j0), m1 = getMoonLon(j1);
+    moonDay = { start: m0, end: m1, sidStart: norm360(m0 - ayanamsha(j0)), sidEnd: norm360(m1 - ayanamsha(j1)), signChanges: signOf(m0) !== signOf(m1) };
   }
   // 上昇点・MC・ハウスは出生地の緯度経度で出す（都道府県＝県庁所在地）。海外・未選択は東経135°・北緯35°。
   //   海外は時刻を日本時間に直して入れてもらう前提で、天体の位置は出すが上昇点・ハウスは出さない
@@ -1777,16 +1793,15 @@ function calcPersonData(bd, bt, tm, sex, bp) {
   //   23時の流派（既定）は、23時台の生まれを翌日の旧暦の日・子の刻で出す（紫微斗数は子の刻から翌日とする説明が多い）。0時の流派は日付どおりの旧暦の日・子の刻（旧版と同じ）。
   //   命宮は旧暦の月と時支で決まるので、ふつうは変わらない。旧暦の日で決まる紫微星と14主星の並びが1日分ずれる。翌日が旧暦の1日・旧正月なら、月・年（年干・四化）も変わる（2026-10-21）
   const hourBranchIdx = h >= 23 || h < 1 ? 0 : Math.floor((h + 1) / 2);
-  const fb = { month: ym.mIdx + 1, day: d, year: ym.effY };
-  const zwCal = ziweiChart(lunarDate(y, m, d), hourBranchIdx, fb);
+  const zwCal = ziweiChart(lunarDate(y, m, d), hourBranchIdx);
   let zw = zwCal;
   if (lateZi) {
-    const zwNext = ziweiChart(lunarDate(y, m, d + 1), hourBranchIdx, { ...fb, day: d + 1 });
+    const zwNext = ziweiChart(lunarDate(y, m, d + 1), hourBranchIdx);
     lateZi.b23.zw = zwNext; lateZi.b24.zw = zwCal;
     if (dayBoundary === "23") zw = zwNext;
   }
   return {
-    y,m,d,h,mi,sex,bp,tm, hourKnown, moonDay, setsuDay, geoTentative, dayCal, lateZi, dayBoundary,
+    y,m,d,h,mi,sex,bp,tm, nameNumbers, hourKnown, moonDay, setsuDay, geoTentative, dayCal, lateZi, dayBoundary,
     jd, sunLon, moonLon, ascLon, mcLon, houses, rahuLon, ketuLon, planets,
     pillars, wx, lifeIdx: zw.lifeIdx, year, month, day, hour,
     ziweiDistrib: zw.ziweiDistrib,
@@ -1798,11 +1813,9 @@ function calcPersonData(bd, bt, tm, sex, bp) {
 }
 
 // 紫微斗数の命盤。旧暦の年・月・日と時支から命宮・五行局・14主星・副星10星・四化を出す。閏月は同じ番号の月として扱う。
-// lunar が無い（旧暦の表の外）ときは fb（節月・新暦の日・節月の年）で代用。calcPersonData から、23時台の人は2つの流派の分を呼ぶ
-function ziweiChart(lunar, hourBranchIdx, fb){
-  const zMonth = lunar ? lunar.month : fb.month;
-  const zDay = lunar ? lunar.day : fb.day;
-  const zYear = lunar ? lunar.year : fb.year;
+function ziweiChart(lunar, hourBranchIdx){
+  if (!lunar) throw new RangeError("この日付の紫微斗数に必要な旧暦がありません。");
+  const { month: zMonth, day: zDay, year: zYear } = lunar;
   const zyS = ((zYear - 4) % 10 + 10) % 10, zyB = ((zYear - 4) % 12 + 12) % 12;
   const ziweiYear = { stem: STEMS[zyS], branch: BRANCHES[zyB] };
   const lifeIdx = ((2 + (zMonth - 1) - hourBranchIdx) % 12 + 12) % 12;
@@ -1848,6 +1861,7 @@ function quickDateInput(el, targetId) {
 }
 
 function cast(){
+  if (typeof LUNAR_LEN === "undefined") { alert(LUNAR_LOAD_MSG); return; }
   if (typeof EPH === "undefined") {
     // 天文暦の読み込み待ち（回線が遅いときだけ起きる）
     const btns = document.querySelectorAll('button[onclick="cast()"]');
@@ -1864,21 +1878,32 @@ function cast(){
   if (!bd){ alert("生年月日を入力してください"); return; }
   if (!bdInRange(bd)){ alert(BD_RANGE_MSG); return; }
 
+  const bdB = currentMode === "compat" ? document.getElementById("birthdate-b").value : "";
+  if (currentMode === "compat" && !bdB) { alert("お相手の生年月日を入力してください"); return; }
+  if (currentMode === "compat" && !bdInRange(bdB)) { alert("お相手の" + BD_RANGE_MSG); return; }
+  const nameFields = [document.getElementById("birth-name")];
+  if (currentMode === "compat") nameFields.push(document.getElementById("birth-name-b"));
+  const names = [];
+  for (const input of nameFields) {
+    try { names.push(calcNameNumbers(input.value)); }
+    catch (error) {
+      const details = input.closest("details");
+      if (details) details.open = true;
+      input.focus(); alert(error.message); return;
+    }
+  }
   // フォームの値をlocalStorageに保存
   localStorage.setItem("sanmeiban_form", JSON.stringify({ bd, bt, tm, sex, bp }));
 
-  currentData = calcPersonData(bd, bt, tm, sex, bp);
+  currentData = calcPersonData(bd, bt, tm, sex, bp, names[0]);
 
   // 相性モードの場合、相手のデータも計算
   if (currentMode === "compat") {
-    const bdB = document.getElementById("birthdate-b").value;
-    if (!bdB) { alert("お相手の生年月日を入力してください"); return; }
-    if (!bdInRange(bdB)) { alert("お相手の" + BD_RANGE_MSG); return; }
     const btB = document.getElementById("birthtime-b").value;
     const tmB = document.getElementById("timemode-b").value;
     const sexB = document.querySelector('input[name="sex-b"]:checked')?.value || "X";
     const bpB = document.getElementById("birthplace-b").value;
-    dataB = calcPersonData(bdB, btB, tmB, sexB, bpB);
+    dataB = calcPersonData(bdB, btB, tmB, sexB, bpB, names[1]);
     dataB.relType = document.querySelector('input[name="reltype"]:checked')?.value || "love";
     // 相手のデータも保存
     localStorage.setItem("sanmeiban_form_b", JSON.stringify({ bdB, btB, tmB, sexB, bpB }));
@@ -2145,9 +2170,9 @@ function renderAll(){
     `${d.tm==="known" ? `${String(d.h).padStart(2,"0")}:${String(d.mi).padStart(2,"0")}` : "時刻不明"}／ ${d.bp || (d.geoTentative ? "出生地未選択（上昇点は仮）" : "出生地不明")}`;
   const glyphs = [
     `☉ ${sunSign.n} ${degIn(d.sunLon)}°`,
-    `☽ ${moonSign.n} ${degIn(d.moonLon)}°`,
+    `☽ ${moonSign.n} ${degIn(d.moonLon)}°${d.hourKnown ? "" : "（正午の仮値）"}`,
   ];
-  if (ascSign) glyphs.push(`AC ${ascSign.n} ${degIn(d.ascLon)}°`);
+  if (ascSign) glyphs.push(`AC ${ascSign.n} ${degIn(d.ascLon)}°${d.geoTentative ? "（出生地未選択・仮）" : ""}`);
   document.getElementById("h-glyphs").innerHTML = glyphs.map(g=>`<span>${g}</span>`).join("");
 
   try { renderWest(); } catch(e) { document.getElementById("tab0").innerHTML = `<div class="note">西洋占星術の描画でエラー: ${e.message}</div>`; }
@@ -2218,14 +2243,15 @@ function edgeNotes(p){
     return calcPersonData(`${t.getUTCFullYear()}-${z(t.getUTCMonth() + 1)}-${z(t.getUTCDate())}`, `${z(t.getUTCHours())}:${z(t.getUTCMinutes())}`, "known", p.sex, p.bp || "");
   };
   const sid = (lon, q) => norm360(lon - ayanamsha(q.jd));
-  const W = lon => SIGNS[signOf(lon)].n, J = lon => JYOTISH_RASHIS[Math.floor(lon / 30)].jp, N = lon => NAKSHATRAS[Math.floor(lon / (360 / 27))].n;
+  const W = lon => SIGNS[signOf(lon)].n, J = lon => JYOTISH_RASHIS[Math.floor(lon / 30)].jp, N = lon => NAKSHATRAS[jyotishDivision(lon).nak].n;
   const out = [];
   if (!p.hourKnown) {
     if (!p.moonDay) return out;
-    const a = p.moonDay.start, b = p.moonDay.end, ay = ayanamsha(p.jd);
+    const { start: a, end: b, sidStart, sidEnd } = p.moonDay;
+    const ay = ayanamsha(p.jd);
     if (W(a) !== W(b)) out.push({ sys: "西洋占星術", text: `月は正午の位置の${W(p.moonLon)}で出したが、この日は${W(a)}から${W(b)}へ移る` });
-    if (J(norm360(a - ay)) !== J(norm360(b - ay))) out.push({ sys: "インド占星術", text: `月ラーシは正午の位置の${J(norm360(p.moonLon - ay))}で出したが、この日は${J(norm360(a - ay))}から${J(norm360(b - ay))}へ移る` });
-    if (N(norm360(a - ay)) !== N(norm360(b - ay))) out.push({ sys: "インド占星術", text: "月のナクシャトラも時刻で変わり、ダシャーの順番と年齢がずれる" });
+    if (J(sidStart) !== J(sidEnd)) out.push({ sys: "インド占星術", text: `月ラーシは正午の位置の${J(norm360(p.moonLon - ay))}で出したが、この日は${J(sidStart)}から${J(sidEnd)}へ移る` });
+    if (N(sidStart) !== N(sidEnd)) out.push({ sys: "インド占星術", text: "月のナクシャトラも時刻で変わり、ダシャーの順番と年齢がずれる" });
     return out;
   }
   const items = [
@@ -2540,7 +2566,7 @@ ${(() => {
   const lp = NUMEROLOGY_MEANINGS[n.lifePath] || NUMEROLOGY_MEANINGS[reduceToSingle(n.lifePath)];
   return `◆ ライフパスナンバー: ${n.lifePath}（${lp.title}）
   ${lp.desc}
-◆ バースデーナンバー: ${n.birthday}
+◆ バースデーナンバー: ${n.birthday}${d.nameNumbers ? "\n◆ " + nameNumbersText(d.nameNumbers) : ""}
 ◆ パーソナルイヤー（${n.currentYear}年）: ${n.personalYear}
   ${PERSONAL_YEAR_MEANINGS[n.personalYear]||""}`;
 })()}
@@ -2600,6 +2626,7 @@ ${(() => {
   return `◆ アヤナムシャ: ${aya.toFixed(1)}°
 ◆ 太陽ラーシ: ${sunR.n}（${sunR.jp}）— 西洋では${SIGNS[signOf(d.sunLon)].n}
 ◆ 月ラーシ: ${moonR.n}（${moonR.jp}）— 西洋では${SIGNS[signOf(d.moonLon)].n}
+◆ ${navamshaText(d)}
 ${ascR ? `◆ ラグナ: ${ascR.n}（${ascR.jp}）— 西洋では${SIGNS[signOf(d.ascLon)].n}${d.geoTentative ? "（出生地未選択のため日本の中央で出した仮の値）" : ""}` : (d.tm === "known" ? "◆ ラグナ: 海外生まれのため算出なし" : "◆ ラグナ: 時刻不明のため算出なし")}
 ${(() => {
   const moonSidExport = norm360(d.moonLon - aya);
@@ -2690,9 +2717,6 @@ function buildCompatExportText(){
   const shukuA = SHUKUYO_27[shukuIdxA];
   const ayaA = ayanamsha(d.jd);
   const moonRashiA = JYOTISH_RASHIS[Math.floor(norm360(d.moonLon - ayaA)/30)];
-  const lifeIdxA = d.lifeIdx;
-  // 命宮主星は14主星だけ（副星は混ぜない。2026-10-20 監査: 「天相・天魁」のように副星が主星として出ていた）
-  const lifeStarsA = ((d.ziweiDistrib||{})[lifeIdxA] || []).filter(s => ZW_LIFE[s]);
 
   // Bさんの基本情報
   const sunB = SIGNS[signOf(db.sunLon)].n;
@@ -2707,8 +2731,6 @@ function buildCompatExportText(){
   const shukuB = SHUKUYO_27[shukuIdxB];
   const ayaB = ayanamsha(db.jd);
   const moonRashiB = JYOTISH_RASHIS[Math.floor(norm360(db.moonLon - ayaB)/30)];
-  const lifeIdxB = db.lifeIdx;
-  const lifeStarsB = ((db.ziweiDistrib||{})[lifeIdxB] || []).filter(s => ZW_LIFE[s]);
 
   // 相性判定
   const shukuyoRel = shukuyoCompat(shukuIdxA, shukuIdxB);
@@ -2769,13 +2791,14 @@ ${typeInfoText}
 
 ◆ 西洋占星術: 太陽${sunA} / 月${moonA}${d.ascLon!==null ? " / ASC"+SIGNS[signOf(d.ascLon)].n : ""}
 ◆ 四柱推命: 日主${dayStemA}（${dayElA}）${compatLateZiNote(d)}
-◆ 紫微斗数: 命宮主星 ${lifeStarsA.join("・")||"無主星"}${compatLateZiZw(d)}
+◆ 紫微斗数: 命宮主星 ${ziweiLifeLabel(d)}${compatLateZiZw(d)}
 ◆ 算命学: 中心星${smA.stars.center} / ${smA.tenchuType.name}
-◆ 数秘術: ライフパス${nA.lifePath} / バースデー${nA.birthday}
+◆ 数秘術: ライフパス${nA.lifePath} / バースデー${nA.birthday}${d.nameNumbers ? "\n  " + nameNumbersText(d.nameNumbers) : ""}
 ◆ 九星気学: ${KYUSEI_NAMES[kA.honmei].name}
 ◆ マヤ暦: KIN${mA.kin} ${MAYA_SEALS[mA.seal].n}・音${mA.tone}
 ◆ 宿曜: ${shukuA.n}（${shukuA.k}）
 ◆ インド占星術: 月ラーシ${moonRashiA.jp}
+  ${navamshaText(d)}
 
 ━━━━━━━━━━━━━━━━━━━━
 【相手の方】基本情報
@@ -2787,13 +2810,14 @@ ${typeInfoText}
 
 ◆ 西洋占星術: 太陽${sunB} / 月${moonB}${db.ascLon!==null ? " / ASC"+SIGNS[signOf(db.ascLon)].n : ""}
 ◆ 四柱推命: 日主${dayStemB}（${dayElB}）${compatLateZiNote(db)}
-◆ 紫微斗数: 命宮主星 ${lifeStarsB.join("・")||"無主星"}${compatLateZiZw(db)}
+◆ 紫微斗数: 命宮主星 ${ziweiLifeLabel(db)}${compatLateZiZw(db)}
 ◆ 算命学: 中心星${smB.stars.center} / ${smB.tenchuType.name}
-◆ 数秘術: ライフパス${nB.lifePath} / バースデー${nB.birthday}
+◆ 数秘術: ライフパス${nB.lifePath} / バースデー${nB.birthday}${db.nameNumbers ? "\n  " + nameNumbersText(db.nameNumbers) : ""}
 ◆ 九星気学: ${KYUSEI_NAMES[kB.honmei].name}
 ◆ マヤ暦: KIN${mB.kin} ${MAYA_SEALS[mB.seal].n}・音${mB.tone}
 ◆ 宿曜: ${shukuB.n}（${shukuB.k}）
 ◆ インド占星術: 月ラーシ${moonRashiB.jp}
+  ${navamshaText(db)}
 
 ━━━━━━━━━━━━━━━━━━━━
 【相性判定結果】9占術の比較
@@ -2807,7 +2831,7 @@ ${typeInfoText}
   日主の関係: ${dayStemA}（${dayElA}）× ${dayStemB}（${dayElB}）= ${wxRel}（干合を先に見る）
 
 ◆ 紫微斗数
-  命宮主星: ${lifeStarsA.join("・")||"無主星"} × ${lifeStarsB.join("・")||"無主星"}${d.tm === "known" && db.tm === "known" ? "" : "（時刻が分からない人の命宮は正午で出した仮のもの。根拠にしない）"}
+  命宮主星: ${ziweiLifeLabel(d)} × ${ziweiLifeLabel(db)}${d.hourKnown && db.hourKnown ? "" : "。2人の命宮・夫妻宮の相性は未判定。"}
 
 ◆ 算命学
   中心星: ${smA.stars.center} × ${smB.stars.center}
@@ -3099,16 +3123,20 @@ function renderCompatTypeCard(d, db, smA, nuA) {
   }
 }
 
-// 相性モード時の各タブ先頭に表示する比較表ヘルパー
-function compatHeader(tabKey) {
-  try {
-  if (currentMode !== "compat" || !dataB) return "";
-  const d = currentData;
-  const db = dataB;
-  const relLabel = {love:"恋愛", friend:"友人", work:"仕事"}[db.relType] || "相性";
+const COMPAT_TAB_KEYS = ["western", "shichu", "ziwei", "sanmei", "numerology", "kyusei", "maya", "shukuyo", "jyotish"];
 
-  // タブ別の比較データ
-  const rows = (() => {
+function ziweiLifeLabel(p) {
+  if (!p.hourKnown) return "未判定（出生時刻不明）";
+  const stars = (p.ziweiDistrib[p.lifeIdx] || []).filter(star => ZW_LIFE[star]);
+  return stars.join("・") || "無主星";
+}
+
+function ziweiBirthTransforms(p) {
+  return (p.ziweiYear || p.year).stem + "年：" + p.sihua.map(sh => sh.type + " " + sh.star).join("、");
+}
+
+// 相性タブとその相談文が同じ人物・同じ順序の値を使う。
+function compatFactRows(tabKey, d, db) {
     if (tabKey === "western") {
       const sunA = SIGNS[signOf(d.sunLon)].n, sunB = SIGNS[signOf(db.sunLon)].n;
       const moonA = SIGNS[signOf(d.moonLon)].n, moonB = SIGNS[signOf(db.moonLon)].n;
@@ -3159,6 +3187,10 @@ function compatHeader(tabKey) {
       ];
     }
     if (tabKey === "ziwei") {
+      if (!d.hourKnown || !db.hourKnown) return [
+        {label:"命宮主星", a:ziweiLifeLabel(d), b:ziweiLifeLabel(db)},
+        {label:"生年四化", a:ziweiBirthTransforms(d), b:ziweiBirthTransforms(db)},
+      ];
       const lsA = (d.ziweiDistrib[d.lifeIdx]||[]).filter(s=>["紫微","天機","太陽","武曲","天同","廉貞","天府","太陰","貪狼","巨門","天相","天梁","七殺","破軍"].includes(s))[0]||"無主星";
       const lsB = (db.ziweiDistrib[db.lifeIdx]||[]).filter(s=>["紫微","天機","太陽","武曲","天同","廉貞","天府","太陰","貪狼","巨門","天相","天梁","七殺","破軍"].includes(s))[0]||"無主星";
       const spouseIdxA = (d.lifeIdx - 2 + 12) % 12;
@@ -3239,7 +3271,18 @@ function compatHeader(tabKey) {
       ];
     }
     return [];
-  })();
+}
+
+// 相性モード時の各タブ先頭に表示する比較表ヘルパー
+function compatHeader(tabKey) {
+  try {
+  if (currentMode !== "compat" || !dataB) return "";
+  const d = currentData;
+  const db = dataB;
+  const relLabel = {love:"恋愛", friend:"友人", work:"仕事"}[db.relType] || "相性";
+
+  const rows = compatFactRows(tabKey, d, db);
+
 
   // タブ別の総評（良い点・悪い点・注意点）
   const summary = (() => {
@@ -3274,6 +3317,7 @@ function compatHeader(tabKey) {
       return {good,bad,careful};
     }
     if (tabKey === "ziwei") {
+      if (!d.hourKnown || !db.hourKnown) return {good:[],bad:[],careful:[]};
       const lsA = (d.ziweiDistrib[d.lifeIdx]||[]).filter(s=>["紫微","天機","太陽","武曲","天同","廉貞","天府","太陰","貪狼","巨門","天相","天梁","七殺","破軍"].includes(s))[0];
       const lsB = (db.ziweiDistrib[db.lifeIdx]||[]).filter(s=>["紫微","天機","太陽","武曲","天同","廉貞","天府","太陰","貪狼","巨門","天相","天梁","七殺","破軍"].includes(s))[0];
       return {
@@ -4701,6 +4745,14 @@ function dayMasterTheme(stem){
 /* ── 紫微斗数描画 ── */
 function renderZiwei(){
   const d = currentData;
+  if (currentMode === "compat" && dataB && (!d.hourKnown || !dataB.hourKnown)) {
+    const missing = !d.hourKnown && !dataB.hourKnown ? "お二人" : d.hourKnown ? "お相手" : "あなた";
+    document.getElementById("tab2").innerHTML = `
+      <div class="card hi"><h3>紫微斗数の相性は未判定</h3>
+      <p>${missing}の出生時刻が分かると、命宮・夫妻宮を比較できます。総合相性の点数からは紫微斗数を除いています。</p></div>
+      ${compatHeader("ziwei")}${introCard("ziwei")}${lateZiCard(2)}`;
+    return;
+  }
   const lifeIdx = d.lifeIdx;
   // 各宮にパレス名を割り振り
   const palaces = {};
@@ -4894,9 +4946,6 @@ function renderZiwei(){
     ${introCard("ziwei")}
     ${compatHeader("ziwei")}
     ${lateZiCard(2)}
-    ${d.hourKnown || !(currentMode === "compat" && dataB) ? "" : `<div class="card" style="margin-bottom:20px; border-color:var(--gold); background:#fdf6e8;">
-      <p style="font-size:16px; line-height:1.8;"><strong style="color:var(--gold);">この命盤は仮のものです。</strong>紫微斗数の命宮は、生まれた時刻（2時間ごと）で決まります。時刻が分からないので、正午（午の刻）に生まれたとして並べています。命宮・十二宮の星・大限（10年ごとの運）は、生まれた時刻を入れると正しい形になります。羅占盤タイプの判定には、命宮は使っていません。</p>
-    </div>`}
     ${currentMode === "compat" && dataB ? ziweiCompatContent : `<div class="card hi" style="margin-bottom:20px;">
       <h3>✦ あなたの紫微斗数 — ひとことで言うと</h3>
       <p>${(() => {
@@ -5776,6 +5825,36 @@ function reduceToSingle(n){
   return n;
 }
 
+// ピタゴラス式。母音は A/E/I/O/U、Y は子音とする表記規則を採用する。
+function calcNameNumbers(name) {
+  const text = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (!text) return null;
+  if (!/^[a-zA-Z\s'’-]+$/.test(text) || !/[a-zA-Z]/.test(text)) {
+    throw new Error("姓名はローマ字の A〜Z で入力してください。空白・ハイフン・アポストロフィも使えます。");
+  }
+  let vowels = 0, consonants = 0;
+  for (const ch of text.toUpperCase().match(/[A-Z]/g)) {
+    const value = (ch.charCodeAt(0) - 65) % 9 + 1;
+    if ("AEIOU".includes(ch)) vowels += value;
+    else consonants += value;
+  }
+  return { expression: reduceToSingle(vowels + consonants), soul: vowels ? reduceToSingle(vowels) : null,
+           personality: consonants ? reduceToSingle(consonants) : null };
+}
+
+function nameNumbersText(numbers) {
+  if (!numbers) return "";
+  return `姓名数（全字）${numbers.expression}／ソウルナンバー（母音）${numbers.soul ?? "該当なし"}／パーソナリティナンバー（子音）${numbers.personality ?? "該当なし"}`;
+}
+
+function birthdaySteps(day) {
+  if (day === 11 || day === 22) return day + "（マスターナンバー）";
+  if (day < 10) return String(day);
+  const digits = [...String(day)].map(Number);
+  const sum = digits[0] + digits[1], result = reduceToSingle(sum);
+  return digits.join(" + ") + " = " + sum + (result === sum ? "" : " → " + result);
+}
+
 function calcNumerology(y,m,d){
   const sum = String(y).split("").concat(String(m).split(""),String(d).split(""))
     .reduce((a,b)=>a+Number(b),0);
@@ -5784,7 +5863,7 @@ function calcNumerology(y,m,d){
   // バースデーナンバー（日の還元）
   const birthday = reduceToSingle(d);
 
-  // ソウルナンバー的な補助（月の還元）
+  // 誕生月の還元（姓名の母音から求めるソウルナンバーは別）
   const monthNum = reduceToSingle(m);
 
   // パーソナルイヤー（現在年+誕生月日）
@@ -5962,7 +6041,7 @@ function renderNumerology(){
     </div>
 
     <div class="section-title">バースデーナンバー ${n.birthday} — 生まれ持った才能</div>
-    <div style="font-size:14px; color:var(--muted); margin-bottom:12px; line-height:1.7;">${d.d}日生まれ → ${d.d > 9 ? String(d.d).split("").join(" + ") + " = " : ""}${String(d.d).split("").reduce((a,b)=>a+Number(b),0)}${String(d.d).split("").reduce((a,b)=>a+Number(b),0) !== n.birthday ? " → "+n.birthday : ""}。誕生日の日にちだけを還元した数で、ライフパスを補助する「隠れた才能」を示します。</div>
+    <div style="font-size:14px; color:var(--muted); margin-bottom:12px; line-height:1.7;">${d.d}日生まれ → ${birthdaySteps(d.d)}。誕生日の日にちだけを還元した数で、ライフパスを補助する「隠れた才能」を示します。</div>
     <div class="card">
       <p><strong style="color:var(--gold); font-size:24px;">${n.birthday}</strong>　${(NUMEROLOGY_MEANINGS[n.birthday]||{}).title||""}。${(NUMEROLOGY_MEANINGS[n.birthday]||{desc:""}).desc.split("。")[0]}。</p>
       ${BD_MORE[n.birthday] ? `<p style="margin-top:10px;">${BD_MORE[n.birthday]}</p>` : ""}
@@ -6135,8 +6214,12 @@ function renderNumerology(){
       }).join("");
     })()}
 
-    <div class="note">※ 数秘術はピタゴラス式（モダン数秘術）に基づく簡略版です。姓名数（Expression Number）等は名前の入力が必要なため未実装です。</div>
     `}
+    <div class="section-title">姓名から読む数</div>
+    <div class="card">
+      <p>${d.nameNumbers ? nameNumbersText(d.nameNumbers) : "出生時の姓名をローマ字で入力すると、姓名数・ソウルナンバー・パーソナリティナンバーが出ます。"}${currentMode === "compat" && dataB ? "<br>お相手：" + (nameNumbersText(dataB.nameNumbers) || "姓名未入力") : ""}</p>
+      <p class="note">ピタゴラス式で A〜I を1〜9とし、Jから同じ順で繰り返します。母音は A・E・I・O・U、Yは子音と数え、11・22・33で還元を止めます。ローマ字の綴りにより結果は変わります。</p>
+    </div>
   `;
 }
 
@@ -6154,7 +6237,7 @@ function calcPersonalityRadar(pd, smData, nuData) {
     if (sEl==="火"){av("leadership","西洋");av("action","西洋");} else if(sEl==="土"){av("stable","西洋");} else if(sEl==="風"){av("social","西洋");av("think","西洋");} else if(sEl==="水"){av("intuition","西洋");av("nurture","西洋");}
     const mEl = SIGNS[signOf(pd.moonLon)].e;
     if (mEl==="火"){av("action","西洋☽");} else if(mEl==="土"){av("think","西洋☽");} else if(mEl==="風"){av("social","西洋☽");} else if(mEl==="水"){av("intuition","西洋☽");}
-    if (pd.ascLon!==null) { const aEl=SIGNS[signOf(pd.ascLon)].e; if(aEl==="水"){av("intuition","西洋ASC");av("nurture","西洋ASC");} else if(aEl==="火"){av("action","西洋ASC");} else if(aEl==="風"){av("social","西洋ASC");} else if(aEl==="土"){av("stable","西洋ASC");av("nurture","西洋ASC");} }
+    if (pd.ascLon!==null && !pd.geoTentative) { const aEl=SIGNS[signOf(pd.ascLon)].e; if(aEl==="水"){av("intuition","西洋ASC");av("nurture","西洋ASC");} else if(aEl==="火"){av("action","西洋ASC");} else if(aEl==="風"){av("social","西洋ASC");} else if(aEl==="土"){av("stable","西洋ASC");av("nurture","西洋ASC");} }
     const mars=pd.planets.find(p=>p.n==="火星"); if(mars){const me=SIGNS[signOf(mars.lon)].e; if(me==="火"){av("action","西洋♂");av("leadership","西洋♂");} else if(me==="風"){av("social","西洋♂");} else if(me==="土"){av("stable","西洋♂");} else if(me==="水"){av("intuition","西洋♂");}}
     const venus=pd.planets.find(p=>p.n==="金星"); if(venus){const ve=SIGNS[signOf(venus.lon)].e; if(ve==="風"){av("creative","西洋♀");av("social","西洋♀");} else if(ve==="火"){av("creative","西洋♀");} else if(ve==="水"){av("creative","西洋♀");av("intuition","西洋♀");} else if(ve==="土"){av("stable","西洋♀");}}
     const neptune=pd.planets.find(p=>p.n==="海王星");
@@ -6213,7 +6296,7 @@ function calcPersonalityRadar(pd, smData, nuData) {
     av(shVM[shI]||"stable","宿曜");
     // インド
     if (typeof ayanamsha === 'function') {
-      const jyA2=ayanamsha(pd.jd); const sM2=norm360(pd.moonLon-jyA2); const nI2=Math.floor(sM2/(360/27));
+      const jyA2=ayanamsha(pd.jd); const sM2=norm360(pd.moonLon-jyA2); const nI2=jyotishDivision(sM2).nak;
       const nVM=["action","action","think","creative","think","intuition","nurture","nurture","intuition","leadership","social","stable","creative","creative","social","leadership","nurture","leadership","intuition","action","stable","think","action","intuition","think","nurture","nurture"];
       av(nVM[nI2]||"stable","印度");
     }
@@ -7492,11 +7575,12 @@ function calcShukuyoTrad(y, m, d){
   const L = lunarDate(y, m, d);
   return L ? (SHUKUYO_MONTH_START[L.month] + L.day - 1) % 27 : null;
 }
-// 人データを渡すと旧暦方式。数値（月の黄経）を渡すと旧来の「黄経を27等分」（旧暦が引けないときの代用）
+// 出生情報は旧暦方式。数値を明示した呼び出しは、別方式との比較に使う。
 function calcShukuyo(p){
   if (p && typeof p === "object") {
     const t = calcShukuyoTrad(p.y, p.m, p.d);
-    return t !== null ? t : Math.floor(p.moonLon / (360/27)) % 27;
+    if (t === null) throw new RangeError("この日付の本命宿に必要な旧暦がありません。");
+    return t;
   }
   return Math.floor(p / (360/27)) % 27;
 }
@@ -7608,10 +7692,11 @@ function compatScore(d, db){
   add("四柱推命", `日主${d.day.stem}（${STEM_EL[STEMS.indexOf(d.day.stem)]}）×${db.day.stem}（${STEM_EL[STEMS.indexOf(db.day.stem)]}）`, dm.score, dm.desc);
   // 紫微斗数: 命宮主星（2人とも時刻が分かるときだけ点に入れる）
   const main = p => (((p.ziweiDistrib || {})[p.lifeIdx] || []).filter(s => ZW_LIFE[s])[0]) || "無主星";
-  const zA = main(d), zB = main(db), both = d.tm === "known" && db.tm === "known";
-  add("紫微斗数", `命宮${zA}×${zB}`, zA === zB ? 75 : 70,
+  const both = d.hourKnown && db.hourKnown;
+  const zA = d.hourKnown ? main(d) : "未判定", zB = db.hourKnown ? main(db) : "未判定";
+  add("紫微斗数", `命宮${zA}×${zB}`, both ? (zA === zB ? 75 : 70) : null,
     both ? (zA === zB ? "同じ命宮主星。性格の核が似ている。" : `${zA}と${zB}の組み合わせ。異なる資質が補い合う。`)
-         : "生まれた時刻が分からない人がいるので、命宮は仮。総合の点には入れていない。", 1, both);
+         : "出生時刻が不明のため、命宮の相性は未判定。総合の点には入れていない。", 1, both);
   // 算命学: 天中殺
   const tA = calcJintai(d).tenchuType.name, tB = calcJintai(db).tenchuType.name;
   add("算命学", `${tA}×${tB}`, tA === tB ? 80 : 65, tA === tB ? "同じ天中殺。人生の課題が似ていて、深く理解し合える。" : "異なる天中殺。互いの弱点が重ならず、補い合える。");
@@ -7635,7 +7720,7 @@ function compatScore(d, db){
   add("インド占星術", `月${JYOTISH_RASHIS[rA].jp}×${JYOTISH_RASHIS[rB].jp}`, {0:80,1:55,2:75,3:55,4:85,5:45,6:75}[rg], jyotishMoonRel(rA, rB));
   const used = rows.filter(r => r.used);
   const total = Math.round(used.reduce((a, r) => a + r.score * r.weight, 0) / used.reduce((a, r) => a + r.weight, 0));
-  const how = `9つの占術の点の平均（宿曜は相性専門の占術なので2倍で数える${used.length < rows.length ? "。" + rows.filter(r => !r.used).map(r => r.name).join("・") + "は生まれた時刻が分からない人がいるので外した" : ""}）`;
+  const how = `9占術のうち${used.length}占術で出した加重平均（宿曜は相性専門の占術なので2倍で数える${used.length < rows.length ? "。" + rows.filter(r => !r.used).map(r => r.name).join("・") + "は生まれた時刻が分からない人がいるので外した" : ""}）`;
   return { rows, total, how };
 }
 // 相性の点の言い方。点は羅占盤のルールで出した目安で、関係の行き先を決めるものではない（2026-10-20 監査）
@@ -7684,12 +7769,9 @@ function renderShukuyo(){
     </div>
 
     ${(() => {
-      // 今日の宿を計算（精密天文暦テーブルから）
       const now = new Date();
-      const todayJd = julianDay(now.getFullYear(), now.getMonth()+1, now.getDate(), 12, 0);
-      const todayMoonLon = getMoonLon(todayJd);
-      if (todayMoonLon === null) return '';
-      const todayIdx = calcShukuyoTrad(now.getFullYear(), now.getMonth() + 1, now.getDate()) ?? calcShukuyo(todayMoonLon);
+      const todayIdx = calcShukuyoTrad(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      if (todayIdx === null) return '<div class="note">今日の日付は旧暦の月表の範囲外です。</div>';
       const todayShuku = SHUKUYO_27[todayIdx];
       const rel = shukuyoCompat(idx, todayIdx);
       const isSame = idx === todayIdx;
@@ -7811,18 +7893,19 @@ function renderShukuyo(){
     <div class="section-title">注意すべき点</div>
     <div class="card"><p>${(SHUKUYO_READ[shuku.n] || {}).care || ""}<br><span style="color:var(--muted); font-size:14px;">（根拠：${shuku.n}の強みが行きすぎた時に出やすい形。宿曜は月の満ち欠けをもとにした旧暦の日付で宿を決めるので、気持ちの動き方や、とっさの反応に表れやすい）</span></p></div>
 
-    <div class="note">※ 宿曜占星術の簡易版です。相性は三九の秘法（昴宿から順に数える並び）で判定し、近距離・中距離・遠距離も出しています。宿は旧暦の日付から引く伝統的な方式（旧暦の各月1日の宿から数える）で出しています。旧暦は天文暦から朔（新月）と中気を求めて作った日本時間の暦です。安壊などの「どちらが揺さぶる側か」は流派で解釈が分かれます。</div>
+    <div class="note">※ 宿は旧暦27宿法で求めます。相性は三九の秘法（昴宿から順に数える並び）で判定し、近距離・中距離・遠距離も出しています。宿は旧暦の日付から引く伝統的な方式（旧暦の各月1日の宿から数える）で出しています。旧暦は天文暦から朔（新月）と中気を求めて作った日本時間の暦です。安壊などの「どちらが揺さぶる側か」は流派で解釈が分かれます。</div>
     `}
   `;
 }
 
 /* ============ インド占星術（ジョーティシュ） ============ */
 
-// アヤナムシャ（歳差補正）: Lahiri式。2000年基準23.856°、年間約50.3秒増加
-// 精度検証: Swiss Ephemeris精密値との誤差 ±0.001°（実用上問題なし）
-function ayanamsha(jd){
-  const T = (jd - 2451545.0) / 36525;
-  return 23.856 + 0.01397 * T * 100; // Lahiri近似（精度±0.001°）
+// 平均LahiriをJ2000と前後1世紀の Swiss Ephemeris SIDM_LAHIRI
+// (get_ayanamsa_ut) の3点で2次補間し、入力の視黄経と同じ章動を加える。
+function ayanamsha(jd) {
+  const T = (jd - 2451545) / 36525;
+  const mean = 23.857092354 + 1.396887963 * T + 0.000307087 * T*T;
+  return mean + earthOrientation(jd).dPsi;
 }
 
 const JYOTISH_RASHIS = [
@@ -8064,20 +8147,19 @@ const NAKSHATRAS = [
 // ダシャー計算: 月のサイデリアル経度から全マハーダシャーを算出
 function calcDasha(moonSidLon, birthYear) {
   // ナクシャトラ特定（各13°20′ = 13.3333°）
-  const nakshatraSpan = 360 / 27;
-  const nakshatraIdx = Math.floor(moonSidLon / nakshatraSpan);
+  const nakPosition = norm360(moonSidLon) * 3 / 40;
+  const nakshatraIdx = Math.floor(nakPosition);
   const nakshatra = NAKSHATRAS[nakshatraIdx];
   const dashaLord = DASHA_SEQUENCE[nakshatra.lordIdx];
 
   // 月がナクシャトラ内のどこにいるか（0〜1の比率）
-  const posInNakshatra = (moonSidLon % nakshatraSpan) / nakshatraSpan;
+  const posInNakshatra = nakPosition - nakshatraIdx;
 
   // 出生時の残存期間 = (1 - 比率) × 支配星の全期間
   const remainingYears = (1 - posInNakshatra) * dashaLord.years;
 
   // マハーダシャー一覧を生成（出生時の支配星から順に120年分）
   const dashas = [];
-  let startAge = -remainingYears; // 出生前から始まる場合もある
   let seqIdx = nakshatra.lordIdx;
 
   // 最初のダシャー（残存期間）
@@ -8107,7 +8189,7 @@ function calcDasha(moonSidLon, birthYear) {
       remainingYears: ds.years,
     });
     cumAge += ds.years;
-    if (cumAge > 120) break;
+    if (cumAge >= 120) break;
   }
 
   return {
@@ -8168,6 +8250,40 @@ function jyotishPlanetReading(planetName, rashiIndex) {
   // 減衰には、和らぐ条件（ニーチャ・バンガ）がある。簡易版では判定していないので、そう書く（2026-10-20）
   if (reading && /が減衰/.test(reading)) reading += "（減衰が和らぐ条件＝ニーチャ・バンガがあるかは、この簡易版では判定していません）";
   return reading ? { what: pr.what, reading } : null;
+}
+
+// 1パダ＝3°20′。108区画で27宿を4分し、D9は牡羊座から12宮を9周する。
+function jyotishDivision(siderealLon) {
+  const part = Math.floor(norm360(siderealLon) * 3 / 10);
+  return { nak: Math.floor(part / 4), pada: part % 4 + 1, d9: part % 12 };
+}
+
+function navamshaRows(d) {
+  const points = d.planets.filter(p => DASHA_SEQUENCE.some(ds => ds.lord === p.n));
+  if (d.rahuLon != null) points.push({ n: "ラーフ", lon: d.rahuLon }, { n: "ケートゥ", lon: d.ketuLon });
+  if (d.ascLon != null && !d.geoTentative) points.push({ n: "ラグナ", lon: d.ascLon });
+  const aya = ayanamsha(d.jd);
+  return points.map(p => ({ name: p.n, ...jyotishDivision(p.lon - aya) }));
+}
+
+function navamshaNote(d) {
+  if (d.tm !== "known") return "出生時刻が不明のため各天体は日本時間の正午の仮値です。特に月のパダとD9は同じ日でも変わります。ラグナは算出していません。";
+  if (d.ascLon == null || d.geoTentative) return "出生地の座標が確定していないため、ラグナは算出していません。";
+  return "ラグナは出生時刻と選んだ都道府県の県庁所在地を使った値です。";
+}
+
+function navamshaText(d) {
+  return "ナヴァムシャ（D9）・パダ：" + navamshaRows(d).map(r =>
+    r.name + " " + JYOTISH_RASHIS[r.d9].jp + "（" + NAKSHATRAS[r.nak].n + " 第" + r.pada + "パダ）"
+  ).join("／") + "。" + navamshaNote(d);
+}
+
+function navamshaCard(d, title) {
+  const rows = navamshaRows(d).map(r => `<tr><th scope="row">${r.name}</th><td>${NAKSHATRAS[r.nak].n}</td><td>${r.pada}</td><td>${JYOTISH_RASHIS[r.d9].jp}</td></tr>`);
+  return `<div class="section-title">${title}ナヴァムシャ（D9）</div>
+    <div class="card"><p>出生図の各星座を3°20′ずつ9等分した分割図です。${navamshaNote(d)}</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>天体・感受点</th><th>ナクシャトラ</th><th>パダ</th><th>D9星座</th></tr></thead>
+    <tbody>${rows.join("")}</tbody></table></div></div>`;
 }
 
 function renderJyotish(){
@@ -8291,7 +8407,7 @@ function renderJyotish(){
 
     <div class="section-title">月の星座 — ${moonRashi.jp}（${moonRashi.n}）</div>
     ${d.moonDay ? (() => {
-      const r0 = Math.floor(norm360(d.moonDay.start - aya) / 30), r1 = Math.floor(norm360(d.moonDay.end - aya) / 30);
+      const r0 = signOf(d.moonDay.sidStart), r1 = signOf(d.moonDay.sidEnd);
       return `<div style="font-size:14px; color:var(--muted); margin-bottom:12px; line-height:1.8;">※ 生まれた時刻が分からないので、月は正午の位置で出しています。${r0 !== r1 ? `この日は月が${JYOTISH_RASHIS[r0].jp}から${JYOTISH_RASHIS[r1].jp}へ移る日なので、時刻を入れるとどちらの月か決まります。` : ""}月は1日に約13°動くので、ナクシャトラ（月の宿）と、ダシャー（人生の時間軸）が切り替わる年齢は、生まれた時刻で前後します。</div>`;
     })() : ""}
     <div style="text-align:center; margin:20px 0;">
@@ -8463,7 +8579,7 @@ function renderJyotish(){
       }
 
       // 全ダシャー一覧
-      html += '<div style="font-size:15px; color:var(--muted); margin-bottom:12px;">全マハーダシャー一覧（出生〜120歳）</div>';
+      html += '<div style="font-size:15px; color:var(--muted); margin-bottom:12px;">全マハーダシャー一覧（出生から120歳までを含む各期の区切り）</div>';
       html += '<div style="display:flex; flex-direction:column; gap:4px; margin-bottom:20px;">';
       dasha.dashas.forEach(ds => {
         const isCurrent = currentAge >= ds.startAge && currentAge < ds.endAge;
@@ -8481,8 +8597,10 @@ function renderJyotish(){
       return html;
     })()}
 
-    <div class="note">※ インド占星術（ジョーティシュ）の簡易版です。精密天文暦（Swiss Ephemeris）による天体位置計算＋ラーフ・ケートゥ＋マハーダシャー＋アンタルダシャーを実装済み。ナヴァムシャ（分割図）、ヨーガ（惑星の組み合わせ）は未実装です。</div>
+    <div class="note">ラヒリ方式の恒星黄道と平均交点を使っています。ダシャーはヴィムショッタリー方式です。ヨーガの総合判定は含みません。</div>
     `}
+    ${navamshaCard(d, currentMode === "compat" && dataB ? "あなたの" : "")}
+    ${currentMode === "compat" && dataB ? navamshaCard(dataB, "お相手の") : ""}
   `;
 }
 
@@ -8545,7 +8663,7 @@ function renderConsult(){
   const lifeIdx = d.lifeIdx;
   const starDistrib = d.ziweiDistrib || {};
   const spouseIdx = (lifeIdx - 2 + 12) % 12; // 夫妻宮 = 命宮から2つ目
-  const spouseStars = (starDistrib[spouseIdx] || []).join("・") || "—";
+  const spouseStars = d.hourKnown ? (starDistrib[spouseIdx] || []).join("・") || "星なし" : "未判定（出生時刻不明）";
 
   // 四柱推命: 日支
   const dayBranch = d.day.branch;
@@ -8806,7 +8924,7 @@ function renderConsult(){
         </div>
         <div class="card" style="margin-bottom:12px;">
           <h3 style="font-size:14px; color:var(--muted);">夫妻宮: ${spouseStars}</h3>
-          <p>${spouseStarLove || "夫妻宮の星の組み合わせが、パートナーの傾向を示します。"}</p>
+          <p>${d.hourKnown ? spouseStarLove || "夫妻宮の星の組み合わせが、パートナーの傾向を示します。" : "出生時刻を入力すると、夫妻宮の星を読めます。"}</p>
         </div>
         <div class="card" style="margin-bottom:12px;">
           <h3 style="font-size:14px; color:var(--muted);">日支: ${dayBranch}</h3>
@@ -8867,7 +8985,7 @@ function renderConsult(){
     const lifeIdxB = db.lifeIdx;
     const starDistribB = db.ziweiDistrib || {};
     const spouseIdxB = (lifeIdxB - 2 + 12) % 12;
-    const spouseStarsB = (starDistribB[spouseIdxB] || []).join("・") || "—";
+    const spouseStarsB = db.hourKnown ? (starDistribB[spouseIdxB] || []).join("・") || "星なし" : "未判定（出生時刻不明）";
     const spouseStarFirstB = spouseStarsB.split("・")[0];
 
     // 相手の算命学
@@ -9489,97 +9607,8 @@ function renderConsult(){
           {id:"nurture", label:"共感力"},
         ];
 
-        // 投票計算関数（フル版: 通常モードと同等のロジック）
-        function calcPersonVotes(pd, smData, nuData) {
-          const v = {}; cAxes.forEach(a => v[a.id] = 0);
-          const voted = {}; cAxes.forEach(a => voted[a.id] = []);
-          const av = (axis, voter) => { if (!voted[axis].includes(voter)) { voted[axis].push(voter); v[axis]+=1; } };
-
-          // 西洋占星術: 太陽
-          const sEl = SIGNS[signOf(pd.sunLon)].e;
-          if (sEl==="火"){av("leadership","西洋");av("action","西洋");} else if(sEl==="土"){av("stable","西洋");} else if(sEl==="風"){av("social","西洋");av("think","西洋");} else if(sEl==="水"){av("intuition","西洋");av("nurture","西洋");}
-          // 月
-          const mEl = SIGNS[signOf(pd.moonLon)].e;
-          if (mEl==="火"){av("action","西洋☽");} else if(mEl==="土"){av("think","西洋☽");} else if(mEl==="風"){av("social","西洋☽");} else if(mEl==="水"){av("intuition","西洋☽");}
-          // ASC
-          if (pd.ascLon!==null) { const aEl=SIGNS[signOf(pd.ascLon)].e; if(aEl==="水"){av("intuition","西洋ASC");av("nurture","西洋ASC");} else if(aEl==="火"){av("action","西洋ASC");} else if(aEl==="風"){av("social","西洋ASC");} else if(aEl==="土"){av("stable","西洋ASC");av("nurture","西洋ASC");} }
-          // 火星
-          const mars=pd.planets.find(p=>p.n==="火星"); if(mars){const me=SIGNS[signOf(mars.lon)].e; if(me==="火"){av("action","西洋♂");av("leadership","西洋♂");} else if(me==="風"){av("social","西洋♂");} else if(me==="土"){av("stable","西洋♂");} else if(me==="水"){av("intuition","西洋♂");}}
-          // 金星
-          const venus=pd.planets.find(p=>p.n==="金星"); if(venus){const ve=SIGNS[signOf(venus.lon)].e; if(ve==="風"){av("creative","西洋♀");av("social","西洋♀");} else if(ve==="火"){av("creative","西洋♀");} else if(ve==="水"){av("creative","西洋♀");av("intuition","西洋♀");} else if(ve==="土"){av("stable","西洋♀");}}
-          // 海王星合
-          const neptune=pd.planets.find(p=>p.n==="海王星");
-          if(neptune){const pp=pd.planets.filter(p=>["太陽","月","水星","金星","火星"].includes(p.n)); if(pp.some(p=>{const df=Math.abs(p.lon-neptune.lon);return(df>180?360-df:df)<=8;})) av("intuition","西洋♆合");}
-
-          // 四柱推命: 日主
-          const dEl = STEM_EL[STEMS.indexOf(pd.day.stem)];
-          if(dEl==="木"){av("creative","四柱");} else if(dEl==="火"){av("action","四柱");av("leadership","四柱");} else if(dEl==="土"){av("stable","四柱");av("nurture","四柱");} else if(dEl==="金"){av("think","四柱");av("leadership","四柱");} else if(dEl==="水"){av("think","四柱");av("intuition","四柱");}
-          // 十神
-          const tg = pd.pillars ? pd.pillars.map(p=>p.ten).filter(Boolean) : [];
-          if(tg.includes("偏官")||tg.includes("正官")) av("leadership","四柱官");
-          if(tg.includes("食神")||tg.includes("傷官")) av("creative","四柱食傷");
-          if(tg.includes("偏財")||tg.includes("正財")) av("action","四柱財");
-          // 五行水最大
-          if(pd.wx){const wxE=Object.entries(pd.wx);const mx=wxE.reduce((a,b)=>b[1]>a[1]?b:a,["",0]);if(mx[0]==="水"){av("intuition","四柱水");av("nurture","四柱水");} else if(mx[0]==="火"){av("action","四柱火");} else if(mx[0]==="木"){av("creative","四柱木");} else if(mx[0]==="金"){av("think","四柱金");}}
-
-          // 紫微斗数: 命宮主星
-          const lifeI=pd.lifeIdx; const ls=(pd.ziweiDistrib[lifeI]||[]).filter(s=>["紫微","天機","太陽","武曲","天同","廉貞","天府","太陰","貪狼","巨門","天相","天梁","七殺","破軍"].includes(s))[0]||"";
-          const zwM={"紫微":"leadership","天機":"think","太陽":"social","武曲":"leadership","天同":"nurture","廉貞":"creative","天府":"stable","太陰":"intuition","貪狼":"social","巨門":"think","天相":"nurture","天梁":"think","七殺":"action","破軍":"creative"};
-          if(zwM[ls]) av(zwM[ls],"紫微");
-          if(ls==="武曲") av("action","紫微武");
-          // 官禄宮に紫微/武曲がある場合→仕事でリーダーシップを発揮する配置
-          const offIdx=(pd.lifeIdx-8+12)%12; const offStars=(pd.ziweiDistrib[offIdx]||[]);
-          if(offStars.includes("紫微")||offStars.includes("武曲")) av("leadership","紫微官禄");
-
-          // 算命学: 中央＋東＋南
-          if(smData){
-            const smM={"貫索星":"stable","石門星":"social","鳳閣星":"creative","調舒星":"intuition","禄存星":"action","司禄星":"stable","車騎星":"action","牽牛星":"leadership","龍高星":"think","玉堂星":"think"};
-            if(smM[smData.stars.center]) av(smM[smData.stars.center],"算命中");
-            // 石門星は人を束ねる力もある
-            if(smData.stars.center==="石門星") av("leadership","算命石門");
-            const smE={"車騎星":"action","牽牛星":"leadership","鳳閣星":"creative","調舒星":"creative","禄存星":"social","司禄星":"nurture","貫索星":"stable","石門星":"social","龍高星":"think","玉堂星":"think"};
-            if(smE[smData.stars.east]) av(smE[smData.stars.east],"算命東");
-            const smS={"車騎星":"leadership","牽牛星":"leadership","禄存星":"nurture","司禄星":"nurture","鳳閣星":"social","調舒星":"intuition","貫索星":"action","石門星":"social","龍高星":"creative","玉堂星":"nurture"};
-            if(smS[smData.stars.south]) av(smS[smData.stars.south],"算命南");
-          }
-
-          // 数秘術: LP＋BD
-          if(nuData){
-            const nuM={1:"leadership",2:"nurture",3:"creative",4:"stable",5:"action",6:"nurture",7:"think",8:"leadership",9:"intuition",11:"intuition",22:"leadership",33:"nurture"};
-            if(nuM[nuData.lifePath]) av(nuM[nuData.lifePath],"数秘LP");
-            if(nuData.lifePath===11) av("leadership","数秘LP11");
-            if(nuData.lifePath===33) av("intuition","数秘LP33");
-            const bdM={1:"leadership",2:"social",3:"creative",4:"stable",5:"action",6:"nurture",7:"think",8:"action",9:"intuition"};
-            if(bdM[nuData.birthday]) av(bdM[nuData.birthday],"数秘BD");
-          }
-
-          // 九星気学
-          const kyD=calcKyusei(pd.y, pd.m, pd);
-          const kyM={1:"intuition",2:"nurture",3:"action",4:"social",5:"leadership",6:"leadership",7:"social",8:"stable",9:"creative"};
-          if(kyM[kyD.honmei]) av(kyM[kyD.honmei],"九星");
-
-          // マヤ暦
-          const maD=calcMaya(pd.y, pd.m, pd.d); const slD=MAYA_SEALS[maD.seal];
-          const mayM={"赤い竜":"nurture","白い風":"creative","青い夜":"think","黄色い種":"think","赤い蛇":"intuition","白い世界の橋渡し":"social","青い手":"nurture","黄色い星":"creative","赤い月":"intuition","白い犬":"nurture","青い猿":"creative","黄色い人":"think","赤い空歩く人":"social","白い魔法使い":"intuition","青い鷲":"think","黄色い戦士":"action","赤い地球":"intuition","白い鏡":"think","青い嵐":"action","黄色い太陽":"leadership"};
-          if(slD&&mayM[slD.n]) av(mayM[slD.n],"マヤ紋");
-          if(slD&&slD.n==="黄色い人") av("leadership","マヤ黄人");
-          const wsD=MAYA_SEALS[maD.ws]; if(wsD&&mayM[wsD.n]) av(mayM[wsD.n],"マヤWS");
-
-          // 宿曜
-          const shI=calcShukuyo(pd);
-          const shVM=["action","leadership","think","social","creative","stable","intuition","nurture","action","leadership","social","creative","think","stable","intuition","nurture","action","leadership","think","social","creative","stable","intuition","nurture","action","think","social"];
-          av(shVM[shI]||"stable","宿曜");
-
-          // インド占星術
-          const jyA2=ayanamsha(pd.jd); const sM2=norm360(pd.moonLon-jyA2); const nI2=Math.floor(sM2/(360/27));
-          const nVM=["action","action","think","creative","think","intuition","nurture","nurture","intuition","leadership","social","stable","creative","creative","social","leadership","nurture","leadership","intuition","action","stable","think","action","intuition","think","nurture","nurture"];
-          av(nVM[nI2]||"stable","印度");
-
-          return v;
-        }
-
-        const votesA = calcPersonVotes(d, smA, nuA);
-        const votesB = calcPersonVotes(db, smB2, nuB2);
+        const votesA = calcPersonalityRadar(d, smA, nuA);
+        const votesB = calcPersonalityRadar(db, smB2, nuB2);
         const maxV = Math.max(...cAxes.map(a=>Math.max(votesA[a.id],votesB[a.id])), 1);
 
         // SVG描画
@@ -10244,153 +10273,10 @@ function renderConsult(){
           {id:"nurture", label:"共感・育成", short:"共感力", desc:"人の感情を理解し、成長を支え、安心を与える傾向"},
         ];
 
-        // 各占術からの投票を計算（各占術は複数軸に投票可、ただし同じ軸に同じ占術は1票まで）
-        const votes = {};
-        axes.forEach(a => votes[a.id] = []);
-        const addVote = (axis, voter) => { if (!votes[axis].includes(voter)) votes[axis].push(voter); };
-
-        // ── 西洋占星術（太陽・月・ASC・火星・金星から多面的に投票）──
-        const sunEl = sunSign.e;
-        // 太陽: 外に見せる力
-        if (sunEl === "火") { addVote("leadership","西洋☉"); addVote("action","西洋☉"); }
-        else if (sunEl === "土") { addVote("stable","西洋☉"); }
-        else if (sunEl === "風") { addVote("social","西洋☉"); addVote("think","西洋☉"); }
-        else if (sunEl === "水") { addVote("intuition","西洋☉"); addVote("nurture","西洋☉"); }
-        // 月: 内面の力
-        const moonEl = moonSign.e;
-        if (moonEl === "火") { addVote("action","西洋☽"); }
-        else if (moonEl === "土") { addVote("think","西洋☽"); } // 土の月=分析的・実務的
-        else if (moonEl === "風") { addVote("social","西洋☽"); }
-        else if (moonEl === "水") { addVote("intuition","西洋☽"); }
-        // 火星: 行動パターン
-        const marsSign = SIGNS[signOf(d.planets.find(p=>p.n==="火星").lon)];
-        if (marsSign.e === "火") { addVote("action","西洋♂"); addVote("leadership","西洋♂"); }
-        else if (marsSign.e === "風") { addVote("social","西洋♂"); }
-        else if (marsSign.e === "土") { addVote("stable","西洋♂"); }
-        else if (marsSign.e === "水") { addVote("intuition","西洋♂"); }
-        // 金星: 価値観・創造性
-        const venusSign = SIGNS[signOf(d.planets.find(p=>p.n==="金星").lon)];
-        if (venusSign.e === "風") { addVote("creative","西洋♀"); addVote("social","西洋♀"); }
-        else if (venusSign.e === "火") { addVote("creative","西洋♀"); }
-        else if (venusSign.e === "水") { addVote("creative","西洋♀"); addVote("intuition","西洋♀"); }
-        else if (venusSign.e === "土") { addVote("stable","西洋♀"); }
-        // ASC: 直感的な星座なら投票
-        if (d.ascLon !== null) {
-          const ascEl = SIGNS[signOf(d.ascLon)].e;
-          if (ascEl === "水") { addVote("intuition","西洋ASC"); addVote("nurture","西洋ASC"); }
-          else if (ascEl === "火") addVote("action","西洋ASC");
-          else if (ascEl === "風") addVote("social","西洋ASC");
-          else if (ascEl === "土") { addVote("stable","西洋ASC"); addVote("nurture","西洋ASC"); }
-        }
-        // 海王星アスペクト: 海王星が個人天体と合なら直感に投票
-        const neptune = d.planets.find(p=>p.n==="海王星");
-        if (neptune) {
-          const personalPlanets = d.planets.filter(p=>["太陽","月","水星","金星","火星"].includes(p.n));
-          const hasNeptuneConj = personalPlanets.some(p => {
-            const diff = Math.abs(p.lon - neptune.lon);
-            const angle = diff > 180 ? 360 - diff : diff;
-            return angle <= 8;
-          });
-          if (hasNeptuneConj) addVote("intuition","西洋♆合");
-        }
-
-        // ── 四柱推命（日主＋十神構成から投票）──
-        if (dayMasterEl === "木") { addVote("creative","四柱日主"); }
-        else if (dayMasterEl === "火") { addVote("action","四柱日主"); addVote("leadership","四柱日主"); }
-        else if (dayMasterEl === "土") { addVote("stable","四柱日主"); addVote("nurture","四柱日主"); }
-        else if (dayMasterEl === "金") { addVote("think","四柱日主"); addVote("leadership","四柱日主"); }
-        else if (dayMasterEl === "水") { addVote("think","四柱日主"); addVote("intuition","四柱日主"); }
-        // 十神から追加投票（偏官=リーダーシップ、食神/傷官=創造性、財星=行動力）
-        const tenGods = d.pillars ? d.pillars.map(p=>p.ten).filter(Boolean) : [];
-        if (tenGods.includes("偏官") || tenGods.includes("正官")) addVote("leadership","四柱官");
-        if (tenGods.includes("食神") || tenGods.includes("傷官")) addVote("creative","四柱食傷");
-        if (tenGods.includes("偏財") || tenGods.includes("正財")) addVote("action","四柱財");
-        // 五行バランス: 最大の五行から追加投票
-        if (d.wx) {
-          const wxEntries = Object.entries(d.wx);
-          const maxWx = wxEntries.reduce((a,b) => b[1] > a[1] ? b : a, ["",0]);
-          if (maxWx[0] === "水") { addVote("intuition","四柱水"); addVote("nurture","四柱水"); }
-          else if (maxWx[0] === "火") addVote("action","四柱火");
-          else if (maxWx[0] === "木") addVote("creative","四柱木");
-          else if (maxWx[0] === "金") addVote("think","四柱金");
-        }
-
-        // ── 紫微斗数（命宮主星で投票）──
-        const zwVote = {"紫微":"leadership","天機":"think","太陽":"social","武曲":"leadership","天同":"nurture","廉貞":"creative","天府":"stable","太陰":"intuition","貪狼":"social","巨門":"think","天相":"nurture","天梁":"think","七殺":"action","破軍":"creative"};
-        if (zwVote[lifeStarName]) addVote(zwVote[lifeStarName],"紫微命");
-        // 武曲は行動力も
-        if (lifeStarName === "武曲") addVote("action","紫微武");
-        // 官禄宮に紫微/武曲がある場合→仕事でリーダーシップを発揮する配置
-        const officialIdx = (d.lifeIdx - 8 + 12) % 12;
-        const officialStars = (d.ziweiDistrib[officialIdx] || []);
-        if (officialStars.includes("紫微") || officialStars.includes("武曲")) addVote("leadership","紫微官禄");
-
-        // ── 算命学（中央星＋東西南北から投票）──
-        const smVote = {"貫索星":"stable","石門星":"social","鳳閣星":"creative","調舒星":"intuition","禄存星":"action","司禄星":"stable","車騎星":"action","牽牛星":"leadership","龍高星":"think","玉堂星":"think"};
-        if (smVote[sm.stars.center]) addVote(smVote[sm.stars.center],"算命中");
-        // 石門星は人を束ねる力もある
-        if (sm.stars.center === "石門星") addVote("leadership","算命石門");
-        // 東（社会での顔）
-        const smEastVote = {"車騎星":"action","牽牛星":"leadership","鳳閣星":"creative","調舒星":"creative","禄存星":"social","司禄星":"nurture","貫索星":"stable","石門星":"social","龍高星":"think","玉堂星":"think"};
-        if (smEastVote[sm.stars.east]) addVote(smEastVote[sm.stars.east],"算命東");
-        // 南（目下・部下への態度）
-        const smSouthVote = {"車騎星":"leadership","牽牛星":"leadership","禄存星":"nurture","司禄星":"nurture","鳳閣星":"social","調舒星":"intuition","貫索星":"action","石門星":"social","龍高星":"creative","玉堂星":"nurture"};
-        if (smSouthVote[sm.stars.south]) addVote(smSouthVote[sm.stars.south],"算命南");
-
-        // ── 数秘術（LP＋BD）──
-        const nuVote = {1:"leadership",2:"nurture",3:"creative",4:"stable",5:"action",6:"nurture",7:"think",8:"leadership",9:"intuition",11:"intuition",22:"leadership",33:"nurture"};
-        if (nuVote[nu.lifePath]) addVote(nuVote[nu.lifePath],"数秘LP");
-        if (nu.lifePath === 11) addVote("leadership","数秘LP11");
-        if (nu.lifePath === 33) addVote("intuition","数秘LP33");
-        // バースデーナンバーからも1票
-        const bdVote = {1:"leadership",2:"social",3:"creative",4:"stable",5:"action",6:"nurture",7:"think",8:"action",9:"intuition"};
-        if (bdVote[nu.birthday]) addVote(bdVote[nu.birthday],"数秘BD");
-
-        // ── 九星気学 ──
-        const ky = calcKyusei(d.y, d.m, d);
-        const kyVote = {1:"intuition",2:"nurture",3:"action",4:"social",5:"leadership",6:"leadership",7:"social",8:"stable",9:"creative"};
-        if (kyVote[ky.honmei]) addVote(kyVote[ky.honmei],"九星");
-
-        // ── マヤ暦（紋章＋ウェイブスペル）──
-        const ma = calcMaya(d.y, d.m, d.d);
-        const seal = MAYA_SEALS[ma.seal];
-        const mayaVote = {"赤い竜":"nurture","白い風":"creative","青い夜":"think","黄色い種":"think","赤い蛇":"intuition","白い世界の橋渡し":"social","青い手":"nurture","黄色い星":"creative","赤い月":"intuition","白い犬":"nurture","青い猿":"creative","黄色い人":"think","赤い空歩く人":"social","白い魔法使い":"intuition","青い鷲":"think","黄色い戦士":"action","赤い地球":"intuition","白い鏡":"think","青い嵐":"action","黄色い太陽":"leadership"};
-        if (mayaVote[seal?.n]) addVote(mayaVote[seal?.n],"マヤ紋");
-        // 黄色い人は影響力＝リーダーシップも
-        if (seal?.n === "黄色い人") addVote("leadership","マヤ黄人");
-        // 赤い地球は安定にも投票（シンクロニシティ＋地に足）
-        if (seal?.n === "赤い地球") addVote("stable","マヤ地球");
-        // ウェイブスペルからも
-        const ws = MAYA_SEALS[ma.ws];
-        if (ws && mayaVote[ws.n]) addVote(mayaVote[ws.n],"マヤWS");
-
-        // ── 宿曜 ──
-        const shukuIdx = calcShukuyo(d);
-        const shuku = SHUKUYO_27[shukuIdx];
-        // 宿の性質をより細かく分類（27宿を8軸に対応）
-        const shukuVoteMap = [
-          "action","leadership","think","social","creative","stable","intuition","nurture",
-          "action","leadership","social","creative","think","stable","intuition","nurture",
-          "action","leadership","think","social","creative","stable","intuition","nurture",
-          "action","think","social"
-        ];
-        addVote(shukuVoteMap[shukuIdx] || "stable","宿曜");
-
-        // ── インド占星術（ナクシャトラ）──
-        const jyAya = ayanamsha(d.jd);
-        const sidMoon = norm360(d.moonLon - jyAya);
-        const nakIdx = Math.floor(sidMoon / (360/27));
-        // ナクシャトラの性質に基づく分類
-        const nakVoteMap = [
-          "action","action","think","creative","think","intuition","nurture","nurture","intuition",
-          "leadership","social","stable","creative","creative","social","leadership","nurture","leadership",
-          "intuition","action","stable","think","action","intuition","think","nurture","nurture"
-        ];
-        addVote(nakVoteMap[nakIdx] || "stable","印度");
-
-        // スコア計算（最大票数で正規化）
-        const maxVotes = Math.max(...axes.map(a => votes[a.id].length), 1);
-        const scores = axes.map(a => ({...a, count: votes[a.id].length, voters: votes[a.id], pct: Math.round(votes[a.id].length / maxVotes * 100)}));
+        const votes = calcPersonalityRadar(d, sm, nu);
+        const maxVotes = Math.max(...axes.map(a => votes[a.id]), 1);
+        const scores = axes.map(a => ({ ...a, count: votes[a.id], voters: [...votes.__voters[a.id]],
+          pct: Math.round(votes[a.id] / maxVotes * 100) }));
 
         // SVGレーダーチャート描画
         const cx = 200, cy = 200, r = 110;
@@ -10997,7 +10883,7 @@ function renderConsult(){
               const honmei2 = KYUSEI_NAMES[ky2.honmei];
               const ayaS = ayanamsha(d.jd);
               const sidMoonS = norm360(d.moonLon - ayaS);
-              const nakIdx = Math.floor(sidMoonS / (360/27));
+              const nakIdx = jyotishDivision(sidMoonS).nak;
               // 27宿は NAKSHATRAS（インド占星術タブと同じ表）から引く。2026-10-23 修正：ここに名前と説明の別の写しを持っていて、
               // 同じ宿に2つの説明が出ていた（ウッタラ・パールグニーが、インドタブでは「友情と契約の宿」、この表では「奉仕の宿」）
               const nak = NAKSHATRAS[nakIdx] || null;
@@ -11725,6 +11611,10 @@ function buildMeibanSummary(sideKey){
 
 function exportForAI(){
   if (!currentData) return;
+  if (window.RSynth && document.getElementById("rs-consult-10")) {
+    RSynth.copyConsult(10);
+    return;
+  }
 
   // ログ送信
   try {
@@ -11768,11 +11658,12 @@ function exportForAI(){
 function doExportCopy(){
   const text = (currentMode === "compat" && dataB) ? buildCompatExportText() : buildExportText();
 
-  navigator.clipboard.writeText(text).then(() => {
+  const done = () => {
     const msg = document.getElementById("export-msg");
     msg.style.display = "block";
     setTimeout(() => { msg.style.display = "none"; }, 3000);
-  }).catch(() => {
+  };
+  const manual = () => {
     const ta = document.createElement("textarea");
     ta.value = text;
     ta.style.cssText = "position:fixed;top:10%;left:10%;width:80%;height:80%;z-index:9999;background:#0d1120;color:#d8ccb8;border:2px solid #c9933a;padding:16px;font-size:13px;font-family:monospace;border-radius:8px;";
@@ -11782,8 +11673,10 @@ function doExportCopy(){
     close.onclick = () => { ta.remove(); close.remove(); };
     document.body.appendChild(ta);
     document.body.appendChild(close);
-    ta.select();
-  });
+    ta.readOnly = true; ta.focus(); ta.select();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, manual);
+  else manual();
 }
 
 // ── SNSシェア機能（画像＋テキスト＋URL一括）──

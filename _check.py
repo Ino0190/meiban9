@@ -29,6 +29,7 @@
 import sys, math, datetime as dt
 import swisseph as swe
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright
 
 swe.set_ephe_path(None)
@@ -456,11 +457,11 @@ LUNAR_FIX = [((1965, 9, 25), (1965, 9, 1, False)), ((1985, 1, 21), (1984, 12, 1,
              ((2034, 2, 19), (2034, 1, 1, False))]   # 香港天文台の表と国立天文台の2033年問題「閏11月案」
 
 def hko_days():
-    """香港天文台の対照表 {日付: (月, 日, 閏月か)}。閏月は同じ番号が続く月。_ref/hko/ に無ければ None（_ref/fetch_hko.py 1919 2081 で取る）"""
+    """香港天文台の対照表 {日付: (月, 日, 閏月か)}。閏月は同じ番号が続く月。_ref/hko/ に無ければ None（取得手順は CALCULATION_AUDIT.md）"""
     import re
     out, cur = {}, None
     for y in range(1919, 2082):
-        f = HERE / "_ref" / "hko" / f"T{y}e.txt"
+        f = Path(os.environ.get("MEIBAN_HKO_DIR", HERE / "_ref" / "hko")) / f"T{y}e.txt"
         if not f.exists():
             return None
         for line in f.read_bytes().decode("latin-1").splitlines():
@@ -472,6 +473,9 @@ def hko_days():
             else:
                 day = int(m[4])
             out[dt.date(int(m[1]), int(m[2]), int(m[3]))] = (cur[0], day, cur[1])
+    # T2069e.txt は12月29日から31日に飛ぶ。香港天文台の同年のPDFカレンダーで確認。
+    # https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2069e.pdf （12月の30日列）
+    out.setdefault(dt.date(2069, 12, 30), (11, 17, False))
     return out
 
 def check_lunar(fails):
@@ -512,7 +516,7 @@ def check_lunar(fails):
     chk(f"アプリの lunarDate と参照（{len(days)}日）", not ad, " / ".join(ad[:4]))
     H = hko_days()
     if H is None:
-        chk("香港天文台の表", False, "_ref/hko/ が無い（python3 _ref/fetch_hko.py 1919 2081）")
+        chk("香港天文台の表", False, "1919〜2081年の年表を _ref/hko/ または MEIBAN_HKO_DIR に配置してください（CALCULATION_AUDIT.md 参照）")
         return
     def to_runs(ds):
         runs = []
@@ -527,6 +531,7 @@ def check_lunar(fails):
         """d の前後1日に、中国標準時の0時の前後15分の朔・中気がある（暦表どうしの計算差で日付が割れる。1929年以前の中国は北京の地方時＝14分早い）"""
         return any(abs(math.floor(j + 0.5 + 8 / 24) - jdn(d)) <= 1 and min((j + 0.5 + 8 / 24) % 1, 1 - (j + 0.5 + 8 / 24) % 1) < 15 / 1440 for j in ev)
     hd = [d for d in days if d in H]
+    chk("香港天文台の参照日の網羅", len(hd) == len(days), f"{len(hd)}/{len(days)}日")
     cst = to_runs([d for d in hd if lunar_date(d, 8)[:3] != H[d]])
     edge_runs = [r for r in cst if edge(r[0])]
     other = [f"{a}〜{b} 参照={lunar_date(a, 8)[:3]} 香港={H[a]}" for a, b in cst if [a, b] not in edge_runs]
@@ -1040,6 +1045,7 @@ def check_ui(fails):
         chk(f"4段の文が4つの軸と対応している（{'_'.join(r['軸'])}）", r["対応"] and r["割れた注記"], f"{r['文']}")
         # 前にこの端末で出たタイプと違うとき、変わった軸と理由を出す
         r = pg.evaluate("""() => {
+          currentData = calcPersonData('1990-05-15','12:30','known','F','東京都');
           localStorage.setItem('sanmeiban_last_type', JSON.stringify(
             { k: '継承_狭い_参謀_楽天', n: 'アルチザン', v: '2026-09-28', p: '1230_F_東京都', d: '1990-5-15' }));
           renderAll();
@@ -1119,9 +1125,9 @@ def main():
             r = lon(jd, pid)
             rows.append((names[i], round(a["planets"][i], 2), round(r, 2), angdiff(a["planets"][i], r) <= tol))
         swe.set_sid_mode(swe.SIDM_LAHIRI)
-        aya = swe.get_ayanamsa_ut(jd)
-        rows.append(("アヤナムシャ", round(a["aya"], 3), round(aya, 3), abs(a["aya"] - aya) <= 0.05))
-        sid_moon = (lon(jd, swe.MOON) - aya) % 360
+        aya = swe.get_ayanamsa_ex_ut(jd, swe.FLG_MOSEPH)[1]
+        rows.append(("アヤナムシャ", round(a["aya"], 3), round(aya, 3), abs(a["aya"] - aya) <= 0.0003))
+        sid_moon = swe.calc_ut(jd, swe.MOON, swe.FLG_SIDEREAL | swe.FLG_MOSEPH)[0][0]
         app_sid_moon = (a["moon"] - a["aya"]) % 360
         rows.append(("ナクシャトラ", int(app_sid_moon // (360 / 27)), int(sid_moon // (360 / 27))))
         if bt:
@@ -1182,6 +1188,8 @@ def sweep():
     print(f"1950〜2030年の毎日（正午・{n}日）")
     for k in items:
         print(f"  {k:<22} 不一致 {miss[k]:>6}日（{miss[k] / n * 100:5.1f}%）  {' / '.join(samples[k])}")
+    # 月黄経方式と旧暦方式の比較は、異なる規則の参考値。
+    return any(count for key, count in miss.items() if key != "宿（月の位置 vs 旧暦）")
 
 if __name__ == "__main__":
     if "--lunar" in sys.argv:
@@ -1198,4 +1206,6 @@ if __name__ == "__main__":
         check_ui(f)
         print("\n━━ まとめ ━━\n" + ("全項目一致" if not f else "\n".join(f"✗ {k}" for k in f)))
         sys.exit(1 if f else 0)
-    sweep() if "--sweep" in sys.argv else main()
+    if "--sweep" in sys.argv:
+        sys.exit(1 if sweep() else 0)
+    main()

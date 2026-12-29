@@ -150,7 +150,7 @@ def ref_ziwei_full(date, h, sex):
 
 def ref_dasha(jd):
     swe.set_sid_mode(swe.SIDM_LAHIRI)
-    sm = (C.lon(jd, swe.MOON) - swe.get_ayanamsa_ut(jd)) % 360
+    sm = swe.calc_ut(jd, swe.MOON, swe.FLG_SIDEREAL | swe.FLG_MOSEPH)[0][0]
     span = 360 / 27
     nak = int(sm // span)
     frac = (sm % span) / span
@@ -254,7 +254,7 @@ def ref_person(c):
         inv[b].add(s)
     MAIN = ["紫微", "天機", "太陽", "武曲", "天同", "廉貞", "天府", "太陰", "貪狼", "巨門", "天相", "天梁", "七殺", "破軍"]
     swe.set_sid_mode(swe.SIDM_LAHIRI)
-    msid = (C.lon(jd, swe.MOON) - swe.get_ayanamsa_ut(jd)) % 360
+    msid = swe.calc_ut(jd, swe.MOON, swe.FLG_SIDEREAL | swe.FLG_MOSEPH)[0][0]
     hon, _ = C.ref_kyusei(yy, mi_)
     return {"pil": pil, "cal": C.ref_pillars(y, m, d, h, mi, bool(c["bt"]), 24)[0]["日柱"], "sun": sign_name(C.lon(jd, swe.SUN)), "life_main": [s for s in MAIN if s in inv[z["life"]]],
             "spouse": inv[(z["life"] - 2) % 12], "rashi": int(msid // 30), "rashi_edge": min(msid % 30, 30 - msid % 30) < 0.08,

@@ -79,7 +79,7 @@
 
   // 判定ルールの版。ルールを変えたらここを上げる（前に出したタイプと違う理由を説明するため）。
   //   2026-10-20 「視野」の軸の数え方を見直した（ほぼ全員に当たるルールと、対の無いルールを外した）
-  const TYPE_RULE_VER = "2026-10-20";
+  const TYPE_RULE_VER = "2026-12-29";
   const LAST_TYPE_KEY = "sanmeiban_last_type";
   // 前にこの端末で出したタイプと違っていたら、どの軸がどう動いたか・なぜ変わったかを書く（2026-10-23 外部レビュー
   //   「同じ人がマーベリックからレボリューショナリーになった。なぜ前回と判定が変わったかまで説明する機能があると信頼性が上がる」）
@@ -94,13 +94,12 @@
     const a = String(prev.k).split("_"), b = now.k.split("_");
     const moved = AX.map((q, i) => a[i] !== b[i] ? q + "（" + a[i] + " → " + b[i] + "）" : null).filter(Boolean);
     const why = prev.v !== now.v
-      ? "判定ルールを見直したためです（" + prev.v + " → " + now.v + "）。前の判定が間違いだったのではなく、票の数え方を変えました。"
+      ? "判定ルールを見直したためです（" + prev.v + " → " + now.v + "）。現在は出生地未選択の仮の上昇点・ラグナを票に加えません。"
       : prev.p !== now.p
       ? "生まれた時刻・性別・出生地の入力が変わったためです。これらは材料そのものを変えるので、タイプも変わります。"
       : "日の変わり目の流派の設定を変えたか、計算を直したためです。";
     return '<p class="rs-small rs-changed">前にこの端末で出たタイプは<b>' + esc(prev.n) + "</b>でした（今回は<b>" + esc(now.n) +
-      "</b>）。変わった軸は" + moved.join("・") + "。" + why +
-      "材料は同じで、僅差の軸が反転しています。前のタイプの特徴も残っていると読んでください。</p>";
+      "</b>）。変わった軸は" + moved.join("・") + "。" + why + "</p>";
   }
 
   // 占術が何を材料にしているか。9つは独立した9つの証拠ではない（2026-10-23 外部レビュー「四柱推命と算命学は干支体系を
@@ -451,7 +450,8 @@
       (r.paradox.length && !/undefined/.test(r.paradox[0]) ? '<p class="rs-para1">' + esc(r.paradox[0]) + "</p>" : "") +
       heroEvidence(r.axes) +
       '<button type="button" class="rs-share rs-hero-why" aria-controls="rs-why-details" onclick="RSynth.openWhy()">なぜこのタイプ？</button>' +
-      (d.tm !== "known" ? '<p class="rs-hero-input-note">出生時刻なし：時刻が必要な項目は未判定です。</p>' : "") +
+      (d.tm !== "known" ? '<p class="rs-hero-input-note">出生時刻なし：命宮・上昇点は未判定。月は正午の仮値です。</p>' :
+       d.geoTentative ? '<p class="rs-hero-input-note">出生地未選択：仮の上昇点・ラグナはタイプ判定に使っていません。</p>' : "") +
       candidateHtml(d, t.name) +
       '<ul class="rs-top3">' + r.top.map(x => "<li>" + traitView(x, r.tj).label + "</li>").join("") + "</ul>" +
       (selfMode ? (() => { try { return typeChangeNote(r.tj, d); } catch (e) { console.warn("前のタイプとの比較でエラー:", e); return ""; } })() : "") +
@@ -472,7 +472,7 @@
 
     // ── 2.6 AIへの相談文のコピー（主役のボタン。中身の選択は下の「AIで深く読む」と共通） ──
     if (selfMode) h += '<div class="rs-ai-top"><button type="button" class="rs-share" onclick="RSynth.copyConsult(' + SUM_I + ')">AIへの相談文をコピー</button>' +
-      '<p>ChatGPT・Claude・Geminiなどに貼ると、9つの占いを合わせて読んでくれます。<button type="button" onclick="RSynth.goConsult(' + SUM_I + ')">相談内容を選ぶ</button></p>' +
+      '<p>ChatGPT・Claude・Geminiなどに貼ると、9つの占いを合わせて読んでくれます。<button type="button" onclick="RSynth.goConsult(' + SUM_I + ')">相談内容・本文を確認</button></p>' +
       '<div id="rs-cmsg-top" class="rs-consult-msg" aria-live="polite"></div></div>';
 
     // ── 2.65 占術ごとの入口（タブは横に流れていて気づきにくいので、9つを表に並べる。2026-12-24） ──
@@ -879,7 +879,7 @@
     const ai = document.createElement("div");
     ai.className = "rs-ai-top";
     ai.innerHTML = '<button type="button" class="rs-share" onclick="RSynth.copyConsult(' + i + ')">' + label + "</button>" +
-      "<p>" + lead + '<button type="button" onclick="RSynth.goConsult(' + i + ')">相談内容を選ぶ</button></p>' +
+      "<p>" + lead + '<button type="button" onclick="RSynth.goConsult(' + i + ')">相談内容・本文を確認</button></p>' +
       '<div id="rs-cmsg-top' + (i === SUM_I ? "" : "-" + i) + '" class="rs-consult-msg" aria-live="polite"></div>';
     return ai;
   }
@@ -911,11 +911,11 @@
     if (!el) return;
     const pick = c => el.querySelector(":scope > ." + c);
     // 相性モードのタブには節の見出しが無いので、相談箱の前を「節の始まり」とみなす
-    const first = pick("section-title") || (compat ? pick("rs-consult") : null);
+    const first = pick("section-title") || pick("rs-consult");
     if (!first) return;   // 描画エラーのタブはそのまま
     // 並べ替え：ひとことの札・2人の相性（仮の値の注意も）→ 相談文のコピー → 知りたいことの答え → 説明 → 節
     const bridge = pick("rs-bridge"), qa = pick("rs-qa"), chart = pick("horo-2col"), about = el.querySelector(":scope > details");
-    if (!isTentative(i)) el.insertBefore(aiTopEl(i, sys + "の相談文をコピー", "お使いのAIに貼ると、" + sys + "の見方で" + (compat ? "2人の相性を" : "") + "詳しく読んでくれます。"), first);
+    el.insertBefore(aiTopEl(i, sys + "の相談文をコピー", "お使いのAIに貼ると、" + sys + "の見方で" + (compat ? "2人の相性を" : "") + "詳しく読んでくれます。"), first);
     if (qa) el.insertBefore(qa, first);
     if (about) el.insertBefore(about, first);
     if (bridge) { el.insertBefore(bridge, first); accHead(el, (compat ? "あなたの" : "") + "総合鑑定の中での" + sys, bridge); }
@@ -1037,6 +1037,7 @@
   const SUM_I = 10, SUM_SYS = "9つの占い";
   const THEMES_SUM = [
     { id: "detail", label: "総合鑑定（8つの章）", ask: null },
+    { id: "quick", label: "短く相談", ask: null },
     { id: "self", label: "性格・本当の自分", ask: () => "9つの占いを合わせて、この人の性格の核と、本人も気づきにくい面を詳しく教えてください。占いによって違う面が出ているところは、場面ごとの顔として説明してください。" },
     { id: "work", label: "仕事・お金", ask: () => "9つの占いを合わせて、この人に向いている仕事・働き方と、お金との付き合い方を教えてください。今の時期の仕事の動き方も。" },
     { id: "love", label: "恋愛・人間関係", ask: () => "9つの占いを合わせて、この人の恋愛・パートナー・友人・職場の人間関係の傾向を教えてください。うまくいく相手と、こじれやすい場面も。" },
@@ -1046,6 +1047,7 @@
   // 相性モードの総合（i=10）。既定は相性の相談文の「鑑定依頼」（6つの章）をそのまま使う
   const THEMES_SUM_COMPAT = [
     { id: "detail", label: "2人の相性鑑定（6つの章）", ask: null },
+    { id: "quick", label: "短く相談", ask: null },
     { id: "love", label: "恋愛・パートナーとして", ask: () => "9つの占いを合わせて、2人が恋愛・パートナーとしてどう惹かれ合い、どこでぶつかりやすいかを教えてください。長く続けるために、それぞれが気をつけるとよいことも具体的に。" },
     { id: "work", label: "仕事・友人として", ask: () => "9つの占いを合わせて、2人が仕事仲間・友人としてどう組むとうまくいくかを教えてください。役割の分け方と、すれ違いやすい場面も。" },
     { id: "better", label: "関係をよくするには", ask: () => "9つの占いを合わせて、2人の関係をよくするために、それぞれが今日からできることを具体的に教えてください。" },
@@ -1065,7 +1067,12 @@
   // AIの答えの保存キー。生年月日とタブに加えて、答えを左右する入力（時刻・時刻の有無・性別・出生地、相性なら相手の分と相性の種類）も入れる。
   // 旧版のキーは生年月日とタブだけで、00:00で残した答えが23:30の命盤にも出ていた（2026-10-20 監査）。旧キー（old）は読むだけ
   // 23時台の人が0時の流派を選んでいるときだけ "_d24" を足す（既定の23時の流派と、23時台以外の人のキーは変えない。2026-10-21）
-  const profileOf = p => [p.tm === "known" ? String(p.h).padStart(2, "0") + String(p.mi).padStart(2, "0") : "nt", p.sex || "X", p.bp || "-"].join("_") + (p.lateZi && p.dayBoundary === "24" ? "_d24" : "");
+  function profileOf(p) {
+    const time = p.tm === "known" ? String(p.h).padStart(2, "0") + String(p.mi).padStart(2, "0") : "nt";
+    const numbers = p.nameNumbers;
+    const nameKey = numbers ? "_num_" + [numbers.expression, numbers.soul ?? "-", numbers.personality ?? "-"].join("_") : "";
+    return [time, p.sex || "X", p.bp || "-"].join("_") + (p.lateZi && p.dayBoundary === "24" ? "_d24" : "") + nameKey;
+  }
   function answerKeys(i) {
     const d = typeof currentData !== "undefined" ? currentData : null;
     if (!d) return null;
@@ -1119,12 +1126,15 @@
       '<div class="rs-chips" role="group" aria-labelledby="rs-cl-' + i + '">' + ths.map((t, k) =>
         '<button type="button" class="rs-chip" aria-pressed="' + (k === 0) + '" onclick="RSynth.pickTheme(' + i + ",'" + t.id + "')\">" + t.label + "</button>").join("") + "</div>" +
       '<label class="rs-consult-l" for="rs-q-' + i + '">聞きたいこと（書かなくても送れます）</label>' +
-      '<textarea id="rs-q-' + i + '" class="rs-q" rows="3" maxlength="1000" placeholder="' + (isCompat() ? "例：最近すれ違いが多い。どう接するといいか知りたい" : "例：転職を考えています。今動いていいか知りたい") + '"></textarea>' +
+      '<textarea id="rs-q-' + i + '" class="rs-q" rows="3" maxlength="1000" oninput="RSynth.queuePreview(' + i + ')" placeholder="' + (isCompat() ? "例：最近すれ違いが多い。どう接するといいか知りたい" : "例：転職を考えています。今動いていいか知りたい") + '"></textarea>' +
       (i === SUM_I && !isCompat() ? (() => { const A = amounts(), k = digestFull ? 1 : 0;
         return '<div class="rs-consult-l" id="rs-al-' + i + '">AIに渡す量</div>' +
           '<div class="rs-amts" role="group" aria-labelledby="rs-al-' + i + '">' + A.map((a, n) =>
             '<button type="button" class="rs-chip" aria-pressed="' + (n === k) + '" onclick="RSynth.setAmount(' + i + "," + n + ')">' + a.label + "</button>").join("") + "</div>" +
           '<span class="rs-small rs-amt-note">' + A[k].note + "</span>"; })() : "") +
+      '<details class="rs-prompt-preview" id="rs-preview-' + i + '" ontoggle="if(this.open) RSynth.refreshPreview(' + i + ')">' +
+      '<summary>コピーする本文を確認</summary><label class="rs-small" for="rs-body-' + i + '">AIに貼り付ける相談文</label>' +
+      '<textarea id="rs-body-' + i + '" class="rs-q" rows="8" readonly></textarea><span class="rs-small" id="rs-count-' + i + '"></span></details>' +
       '<button type="button" class="rs-share rs-consult-copy" onclick="RSynth.copyConsult(' + i + ')">AIへの相談文をコピー</button>' +
       (i === SUM_I ? '<button type="button" class="rs-share rs-share-sub rs-consult-save" onclick="RSynth.saveConsult(' + i + ')">テキストファイルで保存</button>' : "") +
       '<div class="rs-consult-msg" id="rs-cmsg-' + i + '" aria-live="polite"></div>' +
@@ -1139,9 +1149,11 @@
     const box = document.getElementById("rs-consult-" + i);
     if (!box) return;
     box.dataset.theme = id;
+    for (const el of box.querySelectorAll(".rs-amts, .rs-amt-note, #rs-al-" + i)) el.hidden = id === "quick";
     const ths = themesNow(i);
     // 「AIに渡す量」のボタンも同じ .rs-chip なので、相談したいことの側（.rs-chips の中）だけを書き換える
     box.querySelectorAll(".rs-chips .rs-chip").forEach((b, k) => b.setAttribute("aria-pressed", String(ths[k] && ths[k].id === id)));
+    refreshPreview(i);
     if (id === "free") { const q = document.getElementById("rs-q-" + i); if (q) q.focus(); }
   }
   function setAmount(i, k) {
@@ -1151,6 +1163,7 @@
     box.querySelectorAll(".rs-amts .rs-chip").forEach((b, n) => b.setAttribute("aria-pressed", String(n === k)));
     const p = box.querySelector(".rs-amt-note");
     if (p) p.textContent = amounts()[k].note;
+    refreshPreview(i);
   }
   // AIに渡さない節の見出し（図・表そのもの。惑星の配置・大運・KINは数値の段と文で別に渡している）
   const SKIP_SEC = ["ツォルキン表", "ラーシチャート", "人生タイムライン", "AIで深く読む"];
@@ -1193,7 +1206,42 @@
     return label + "：" + d.y + "年" + d.m + "月" + d.d + "日生まれ・出生時刻 " + t + "・性別 " + ({ M: "男性", F: "女性", X: "回答なし" }[d.sex] || "回答なし") + (d.bp ? "・出生地 " + d.bp : "") + "・満" + getCurrentAge(d.y, d.m, d.d) + "歳";
   }
   // 総合鑑定の相談文：buildExportText（数値＋まとめ＋各タブの読み＋鑑定依頼）。テーマが「8つの章」以外なら鑑定依頼の部分を差し替える
+  function quickSummary(q) {
+    const d = currentData, pair = isCompat();
+    const lines = ["9つの占術の計算結果から、相談への答え・その根拠・今日試すことを簡潔に日本語で書いてください。",
+      "占術によって読みが割れる点も示し、未判定の配置を補わないでください。点数はこのアプリの集計です。",
+      "相談：" + (q || (pair ? "2人が気持ちよく付き合うために、何を意識するとよいですか？" : "私の強みと、場面によって見え方が変わる点を知りたいです。")),
+      "鑑定日：" + todayLine(), personLine(d, pair ? "あなた" : "本人")];
+    if (pair) {
+      lines.push(personLine(dataB, "お相手"), "見る関係：" + ({love:"恋愛",work:"仕事",friend:"友人"}[dataB.relType] || "相性"));
+      const cs = compatScore(d, dataB);
+      lines.push("総合相性：" + cs.total + "点。" + cs.how);
+      cs.rows.forEach(r => lines.push(r.name + "：" + r.key + "。" + (r.used ? r.score + "点。" + r.desc : "採点対象外。")));
+    } else {
+      const { sm, nu, ky, ma, si, jy } = inputs(d);
+      const s = buildSynthesis(d);
+      lines.push("西洋占星術：太陽 " + SIGN12[signOf(d.sunLon)] + "、月 " + SIGN12[signOf(d.moonLon)],
+        "四柱推命：" + d.pillars.map(p => p.label + " " + p.stem + p.branch).join("／"),
+        "紫微斗数：命宮主星 " + ziweiLifeLabel(d) + "。生年四化 " + ziweiBirthTransforms(d),
+        "算命学：中心星 " + sm.stars.center + "、" + sm.tenchuType.name,
+        "数秘術：ライフパス " + nu.lifePath + "、個人年 " + nu.personalYear + (d.nameNumbers ? "。" + nameNumbersText(d.nameNumbers) : ""),
+        "九星気学：本命星 " + KYUSEI_NAMES[ky.honmei].name + "、月命星 " + KYUSEI_NAMES[ky.getsu].name,
+        "マヤ暦：KIN" + ma.kin + "、" + MAYA_SEALS[ma.seal].n + "・音" + ma.tone,
+        "宿曜：" + SHUKUYO_27[si].n,
+        "インド占星術：月ラーシ " + JYOTISH_RASHIS[jy.moonRashi].jp + "、" + calcDasha(norm360(d.moonLon - ayanamsha(d.jd)), d.y).nakshatra.n,
+        "総合：" + s.type.name + "。各軸の判定ルールの重みで決定。次は両側を支持する占術の数。");
+      s.axes.forEach(a => lines.push(a.q + "：" + a.short + " " + a.winSys.length + "／" + a.otherShort + " " + a.loseSys.length +
+        "（" + (a.level === "split" ? "見立てが割れた" : a.winSys.join("・")) + "）。"));
+    }
+    for (const [who, p] of (pair ? [["あなた", d], ["お相手", dataB]] : [["本人", d]])) {
+      if (!p.hourKnown) lines.push(who + "の月は正午の仮値。出生時刻で変わる命宮・上昇点は未判定。");
+      if (p.setsuDay) lines.push(who + "：" + setsuDayNote(p));
+    }
+    lines.push("同じ生年月日や天体から算出する項目があります。一致数を独立した証拠の数や確率として扱わないでください。");
+    return lines.join("\n");
+  }
   function summaryPrompt(th, q) {
+    if (th.id === "quick") return quickSummary(q);
     const compat = isCompat();
     const base = compat ? (typeof buildCompatExportText === "function" ? buildCompatExportText() : "") : (typeof buildExportText === "function" ? buildExportText() : "");
     if (th.id === "detail") return base + (q ? "\n\n■ 特に聞きたいこと\n" + q + "\n（" + (compat ? "6" : "8") + "つの章のうち関係する章で、この相談にもはっきり答えてください）" : "");
@@ -1202,8 +1250,8 @@
     return head + ["━━━━━━━━━━━━━━━━━━━━", "相談", "━━━━━━━━━━━━━━━━━━━━",
       th.ask ? th.ask() : "下の相談に、9つの占いを合わせて答えてください。", q ? "相談：" + q : "", "",
       "【答え方】",
-      compat ? "- 9つの占いを合わせて答える。根拠にした占いと、2人それぞれの星・数・宿・干支などを、文の中で示す（例：「宿曜ではあなたの危宿から見て相手は成宿なので」）"
-        : "- 9つの占いを合わせて答える。根拠にした占いと星・数・宿・干支などを、文の中で示す（例：「四柱推命の日主が庚で、九星も一白なので」）",
+      compat ? "- 9つの占いを合わせて答える。根拠にした占いと、2人それぞれの星・数・宿・干支などを、文の中で示す。宿曜は本命宿と、誰から見た関係かを分けて書く"
+        : "- 9つの占いを合わせて答える。根拠にした占いと星・数・宿・干支などを、文の中で示す",
       compat ? "- 多くの占いがそろう点ははっきり、占いによって分かれる点は「場面によって違う顔が出る」として書く"
         : "- 【11】の「何個の占いがそろったか」を使い、多くの占いがそろう点ははっきり、そろった数が2つ以下の点は控えめに書く",
       // 2026-10-20 監査: 「計算し直さない」だけだと旧暦・四化などの誤りをAIが止められない。食い違いに気づいたら言ってもらう
@@ -1262,7 +1310,9 @@
       "- 下の内容に無い配置や条件を、確かめた事実のように付け足さない",
       "- 実際に起きた出来事は入力されていない。過去も未来も、起きたこととして書かず「〜が出やすい時期」と書く。解説文に言い切り（「〜の環境で育つ」「晩年は安定」など）があっても、そのまま写さない",
       ...(isTentative(i) ? ["- 生まれた時刻が不明なので、命宮・十二宮・大限は決まっていない。それらを仮定して性格・仕事・お金・時期を言い切らない。時刻が分かると何が読めるかと、時刻の調べ方（母子手帳など）を先に伝える"] : []),
-      ...(isTentative(i) ? [] : ["- " + sys + "だけが示す特徴を2つ以上取り上げる。どの占いでも言えそうな一般論だけで終わらせない"]),
+      ...(compat && i === 2 && (!d.hourKnown || !dataB.hourKnown)
+        ? ["- 時刻不明の方の命宮と夫妻宮、お二人の宮どうしの相性は未判定です。比較できる値だけを説明してください。"]
+        : isTentative(i) ? [] : ["- " + sys + "だけが示す特徴を2つ以上取り上げる。どの占いでも言えそうな一般論だけで終わらせない"]),
       ...(READ_ORDER[sys] && !compat && !isTentative(i) ? ["- " + sys + "の本来の読む順で根拠を組み立てる：" + READ_ORDER[sys] + "。下の画面の文の並び順にはこだわらない"] : []),
       "- 結果の中の「総合鑑定の中での" + sys + "」は、9つの占いをまとめた結果とこの占いの違い。違う点があれば、それが何を意味するかに触れる",
       "- 読み手は占いに詳しくない。専門用語は、使ったらその場で一言で説明する",
@@ -1272,12 +1322,34 @@
       "■ 基本情報",
       "鑑定日：" + todayLine() + "（「今日」「今年」はこの日を基準にする）",
       personLine(d, compat ? "あなた" : "本人"));
-    if (compat) lines.push(personLine(dataB, "お相手"));
+    if (compat) {
+      lines.push(personLine(dataB, "お相手"));
+      lines.push("見る関係：" + ({love:"恋愛", friend:"友人", work:"仕事"}[dataB.relType] || "相性"));
+    }
+    if (i === 0 || i === 8) {
+      const people = compat ? [["あなた", d], ["お相手", dataB]] : [["本人", d]];
+      for (const [who, p] of people) {
+        if (!p.hourKnown) lines.push("※ " + who + "の月は正午の仮値です。出生時刻を要する配置は未判定です。");
+        else if (p.geoTentative) lines.push("※ " + who + "の出生地は未選択です。仮の上昇点やハウスを確定値として読まないでください。");
+      }
+    }
     const edge = (p, who) => edgeNoteLines(p, sys).forEach(t => lines.push("※ 境目に近い値" + who + "：" + t + "。この材料を決め手にしない"));
     edge(d, compat ? "（あなた）" : "");
     if (compat) edge(dataB, "（お相手）");
     if (type && !compat) lines.push("羅占盤タイプ（9つの占いの総合）：" + type);
-    if (!compat && !isTentative(i)) {
+    if (compat) {
+      const rows = compatFactRows(COMPAT_TAB_KEYS[i], d, dataB);
+      const pair = rows.map(r => r.span ? r.label + "：" + r.a :
+        r.label + "：あなた " + r.a + " ／ お相手 " + r.b);
+      if (i === 4) for (const [who, person] of [["あなた", d], ["お相手", dataB]]) {
+        if (person.nameNumbers) pair.push(who + "：" + nameNumbersText(person.nameNumbers));
+      }
+      if (i === 8) pair.push("あなた：" + navamshaText(d), "お相手：" + navamshaText(dataB));
+      const score = compatScore(d, dataB).rows.find(r => r.name === sys);
+      if (score) pair.push(score.used ? "総合相性に使う点：" + score.score + "点（重み" + score.weight + "）。" + score.desc :
+        "総合相性の採点対象外。" + score.desc);
+      lines.push("", "■ " + sys + "の計算値", ...pair);
+    } else {
       let num = "";
       try { num = numbersFor(d, i); } catch (e) { console.warn(sys + " の計算値の段でエラー:", e); }
       if (num) lines.push("", "■ " + sys + "の計算値", num);
@@ -1295,21 +1367,29 @@
     clearTimeout(m._t);
     m._t = setTimeout(() => { m.textContent = ""; }, 6000);
   }
+  function refreshPreview(i) {
+    const box = document.getElementById("rs-preview-" + i);
+    if (!box || !box.open) return;
+    const p = consultPrompt(i);
+    const field = box.querySelector("textarea"), value = p.err ? "" : p.text;
+    if (field.value !== value) field.value = value;
+    document.getElementById("rs-count-" + i).textContent = p.err || p.text.length.toLocaleString("ja-JP") + "字";
+  }
+  function queuePreview(i) {
+    const box = document.getElementById("rs-preview-" + i);
+    if (!box || !box.open) return;
+    clearTimeout(box._refresh);
+    box._refresh = setTimeout(() => refreshPreview(i), 180);
+  }
   function copyText(i, text) {
     const done = () => showMsg(i, "✓ コピーしました（約" + man(text.length) + "字）。AIの入力欄に貼り付けて送ってください。");
     const fallback = () => {
-      // コピーできない環境では、選んだ状態の文を出す（手でコピーしてもらう）
-      const ta = document.getElementById("rs-q-" + i);
-      const wrap = document.createElement("div");
-      wrap.className = "rs-copy-fallback";
-      wrap.innerHTML = '<div class="rs-consult-l">自動でコピーできませんでした。下の文を選んでコピーしてください</div><textarea class="rs-q" rows="10" readonly></textarea>';
-      wrap.querySelector("textarea").value = text;
-      const box = document.getElementById("rs-consult-" + i), old = box && box.querySelector(".rs-copy-fallback");
-      if (old) old.remove();
-      if (ta) ta.parentNode.insertBefore(wrap, document.getElementById("rs-cmsg-" + i));
-      const fold = box && box.closest("details"); if (fold) fold.open = true;
-      if (box) openAccFor(box);
-      const t2 = wrap.querySelector("textarea"); t2.focus(); t2.select();
+      goConsult(i);
+      const preview = document.getElementById("rs-preview-" + i);
+      preview.open = true;
+      const field = preview.querySelector("textarea");
+      field.value = text; field.focus(); field.select();
+      showMsg(i, "本文を選択しました。端末のコピー操作でAIに貼り付けてください。");
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
     else fallback();
@@ -2012,7 +2092,7 @@
         if (cur) out.life = { text: "<b>今は" + cur.lord + "のダシャー（" + Math.floor(cur.startAge) + "〜" + Math.floor(cur.endAge) + "歳）</b> → " + esc(first(cur.theme)) + (d.tm !== "known" ? "（時刻が分からないので、区切りの年齢は前後する）" : "") };
       } catch (e) { }
       set("decide", "月のラーシが" + RS[rMoon].n, DEC_TAGS, BY_SIGN.decide[rMoon]);
-      if (d.ascLon != null) { const r2 = (Math.floor(norm360(d.ascLon - ay) / 30) + 1) % 12; set("money", "ラグナから2番目（お金の部屋）が" + RS[r2].n, MONEY_TAGS, BY_SIGN.money[r2]); }
+      if (d.ascLon != null && !d.geoTentative) { const r2 = (Math.floor(norm360(d.ascLon - ay) / 30) + 1) % 12; set("money", "ラグナから2番目（お金の部屋）が" + RS[r2].n, MONEY_TAGS, BY_SIGN.money[r2]); }
       const jr = pick(JR, RS[rMoon].n);
       out.love = { text: "<b>月のラーシが" + RS[rMoon].n + "</b> → 「" + (BY_SIGN.love[rMoon] || []).map(t => REL_TAGS[t].label).join("」「") + "」。" + esc(jr ? jr.people : ""),
         tags: BY_SIGN.love[rMoon] || [], what: "月のラーシが" + RS[rMoon].n };
@@ -2097,6 +2177,6 @@
     }
   }
 
-  global.RSynth = { buildSynthesis, askTime, typeCandidates, buildSynthesisHtml, systemOfRule, systemOfVoter, SYS, bridgeFor, decorateTabs, goTab, goSummary, openWhy, toggleAll, topicHtml, topicIndexHtml, topicConclusion, qaListHtml, workReads, exportDigest, compatDigest, tabDigest, summaryConsultHtml, qaFor, archLines, ARCH_Q, pickTheme, setAmount, setDigestFull, isDigestFull, copyConsult, saveConsult, saveAnswer, clearAnswer, answerKey, goConsult, consultPrompt, buildToday, showDay, startCompat, neighborType, typeCloseness, openType, closeType, slugOf };
+  global.RSynth = { buildSynthesis, askTime, typeCandidates, refreshPreview, queuePreview, buildSynthesisHtml, systemOfRule, systemOfVoter, SYS, bridgeFor, decorateTabs, goTab, goSummary, openWhy, toggleAll, topicHtml, topicIndexHtml, topicConclusion, qaListHtml, workReads, exportDigest, compatDigest, tabDigest, summaryConsultHtml, qaFor, archLines, ARCH_Q, pickTheme, setAmount, setDigestFull, isDigestFull, copyConsult, saveConsult, saveAnswer, clearAnswer, answerKey, goConsult, consultPrompt, buildToday, showDay, startCompat, neighborType, typeCloseness, openType, closeType, slugOf };
   global.buildSynthesisHtml = buildSynthesisHtml;
 })(typeof window !== "undefined" ? window : globalThis);

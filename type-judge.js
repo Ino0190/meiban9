@@ -52,7 +52,7 @@ const signOf = lon => Math.floor(lon / 30);
 const norm360 = x => { x = x % 360; return x < 0 ? x + 360 : x; };
 const sun = d => signOf(d.sunLon);
 const moon = d => signOf(d.moonLon);
-const asc = d => d.ascLon !== null ? signOf(d.ascLon) : null;
+const asc = d => d.ascLon != null && !d.geoTentative ? signOf(d.ascLon) : null;
 const planetSign = (d, n) => { const p = d.planets.find(p => p.n === n); return p ? signOf(p.lon) : null; };
 const aspectAngle = (d, n1, n2) => {
   const p1 = d.planets.find(p => p.n === n1);
@@ -806,6 +806,7 @@ function modifierLabel(s, pn, mn) {
 }
 
 function judge(d, sm, nu, ky, ma, si, jy) {
+  if (d.geoTentative && jy) jy = { ...jy, lagnaRashi: null };
   const r1p = vote(A1P, d, sm, nu, ky, ma, si, jy), r1n = vote(A1N, d, sm, nu, ky, ma, si, jy);
   const r2p = vote(A2P, d, sm, nu, ky, ma, si, jy), r2n = vote(A2N, d, sm, nu, ky, ma, si, jy);
   const r3p = vote(A3P, d, sm, nu, ky, ma, si, jy), r3n = vote(A3N, d, sm, nu, ky, ma, si, jy);
@@ -837,7 +838,7 @@ function judge(d, sm, nu, ky, ma, si, jy) {
   const totalSkipped = [a1,a2,a3,a4,m1,m2].reduce((s, x) => s + x.skipped, 0);
   const warnings = [];
   if (totalSkipped > 10) warnings.push(`⚠ ${totalSkipped}個のルールがデータ不足でスキップされました`);
-  if (!d.ascLon) warnings.push("⚠ 出生時刻不明: ASC関連の判定が無効です");
+  if (asc(d) === null) warnings.push("出生時刻または出生地が確定していないため、ASC・ラグナは判定に使っていません");
   if (!sm) warnings.push("⚠ 算命学データなし");
   if (!jy) warnings.push("⚠ インド占星術データなし");
   // 揺らぎのある軸を特定（どの軸が僅差で決まったか）
