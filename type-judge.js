@@ -244,10 +244,8 @@ const A3P = [
   { p:2, n:"比肩透干(自立)",          t:d => hasTen(d,'比肩') },
   // 紫微: 太陽（軸3専任）
   { p:3, n:"太陽が命宮",              t:d => lifeStar(d,'太陽') },
-  // 算命: 牽牛星・車騎星（軸3専任）
-  { p:3, n:"牽牛星が中央",            t:(d,sm) => smCenter(sm,'牽牛星') },
+  // 算命: 中央の車騎星の行動性。牽牛星の責任感は統率の票にしない。
   { p:2, n:"車騎星が中央",            t:(d,sm) => smCenter(sm,'車騎星') },
-  { p:1, n:"牽牛星(他位置)",          t:(d,sm) => smAny(sm,'牽牛星') },
   // 数秘: LP1（軸3専任）
   { p:3, n:"LP1(リーダー)",           t:(d,sm,nu) => nu && nu.lifePath === 1 },
   // 九星: 五黄・九紫（軸3専任）
@@ -356,12 +354,8 @@ const A4N = [
 // ==========================================================================
 // 修飾子1: 早咲き vs 晩成 — 成功時期
 // ==========================================================================
+// 従星は各時期の質を読むため、成果が出る時期の票にはしない。
 const M1P = [
-  { p:3, n:"天恍星が年支/月支(青年期)",    t:(d,sm) => sm && ((sm.juuniYear && sm.juuniYear.n === '天恍星') || (sm.juuniMonth && sm.juuniMonth.n === '天恍星')) },
-  { p:3, n:"天貴星が年支/月支(幼少期)",    t:(d,sm) => sm && ((sm.juuniYear && sm.juuniYear.n === '天貴星') || (sm.juuniMonth && sm.juuniMonth.n === '天貴星')) },
-  { p:2, n:"天南星が年支(青年期の情熱)",   t:(d,sm) => sm && sm.juuniYear && sm.juuniYear.n === '天南星' },
-  { p:2, n:"天将星が年支/月支(若年期の王者)", t:(d,sm) => sm && ((sm.juuniYear && sm.juuniYear.n === '天将星') || (sm.juuniMonth && sm.juuniMonth.n === '天将星')) },
-  { p:1, n:"天印星を持つ(若年の輝き)",     t:(d,sm) => smJuuni(sm,'天印星') },
   { p:2, n:"太陽-木星の合/三分",           t:d => hasAspect(d,'太陽','木星','合') || hasAspect(d,'太陽','木星','三分') },
   { p:2, n:"年柱の十神が良い",             t:d => d.pillars && d.pillars[0] && ['食神','正財','正官'].includes(d.pillars[0].ten) },
   { p:2, n:"月柱の十神が良い",             t:d => d.pillars && d.pillars[1] && ['食神','正財','正官'].includes(d.pillars[1].ten) },
@@ -370,12 +364,6 @@ const M1P = [
 ];
 
 const M1N = [
-  { p:3, n:"天禄星が年支/月支(蓄積→後半開花)", t:(d,sm) => sm && ((sm.juuniYear && sm.juuniYear.n === '天禄星') || (sm.juuniMonth && sm.juuniMonth.n === '天禄星')) },
-  { p:3, n:"天禄星/天堂星が日支(晩成の核)",    t:(d,sm) => sm && sm.juuniDay && (sm.juuniDay.n === '天禄星' || sm.juuniDay.n === '天堂星') },
-  { p:2, n:"天庫星を持つ(蓄積)",               t:(d,sm) => smJuuni(sm,'天庫星') },
-  { p:2, n:"天極星を持つ(深み)",               t:(d,sm) => smJuuni(sm,'天極星') },
-  { p:2, n:"天胡星を持つ(精神性)",             t:(d,sm) => smJuuni(sm,'天胡星') },
-  { p:2, n:"天将星が日支(晩年の王者)",         t:(d,sm) => sm && sm.juuniDay && sm.juuniDay.n === '天将星' },
   { p:3, n:"時柱の十神が良い",                 t:d => d.pillars && d.pillars[3] && ['食神','正財','偏財','正官'].includes(d.pillars[3].ten) },
   { p:2, n:"太陽-土星の合/三分",               t:d => hasAspect(d,'太陽','土星','合') || hasAspect(d,'太陽','土星','三分') },
   { p:1, n:"BD7/9",                            t:(d,sm,nu) => nu && [7,9].includes(nu.birthday) },

@@ -1012,7 +1012,7 @@
     "西洋占星術": "太陽・月・ASC（3つの核）→ 天体の星座とハウス → 主要アスペクト（太陽・月に絡むものを先に）→ 元素のかたより。時刻が無いときはASCとハウスを使わない",
     "四柱推命": "日主（日干）→ 月支（月令）と日主の強弱 → 十神のかたより（天干と蔵干を分けて）→ 用神・忌神 → 地支の関係（合・冲・刑・害）→ 大運",
     "紫微斗数": "命宮の主星 → 三方四正（命宮・財帛宮・官禄宮・遷移宮）→ 夫妻宮・福徳宮・疾厄宮 → 生年四化（化忌の入る宮を重く）→ 大限と大限四化 → 流年四化。時刻が無いときは命盤全体が仮",
-    "算命学": "中心星（本質）→ 東西南北の星（場面ごとの顔）→ 十二大従星（エネルギーの量と人生の前半・中年・晩年）→ 天中殺（枠が外れる領域と年）",
+    "算命学": "日干と人体星図の位置別の読み、十二大従星のテーマ、大運の開始年齢と天中殺の期間、立春年の干支と個別の柱の関係を根拠にする。生育環境や開花年齢を推定しない",
     "数秘術": "ライフパス → バースデーナンバー → ピナクルとチャレンジ（今いる時期）→ パーソナルイヤー",
     "九星気学": "本命星（社会の顔）→ 月命星（内面）→ 傾斜宮 → 今年の回座 → 方位の吉凶",
     "マヤ暦": "太陽の紋章 → 銀河の音（紋章の力の出し方）→ ウェイブスペル（裏の顔）→ 関係KIN（ガイド・類似・反対・神秘）→ 52年の周期",
@@ -1223,7 +1223,7 @@
       lines.push("西洋占星術：太陽 " + SIGN12[signOf(d.sunLon)] + "、月 " + SIGN12[signOf(d.moonLon)],
         "四柱推命：" + d.pillars.map(p => p.label + " " + p.stem + p.branch).join("／"),
         "紫微斗数：命宮主星 " + ziweiLifeLabel(d) + "。生年四化 " + ziweiBirthTransforms(d),
-        "算命学：中心星 " + sm.stars.center + "、" + sm.tenchuType.name,
+        "算命学：中央 " + sm.stars.center + "（" + sanmeiPosition(sm,"center") + "）、" + sm.tenchuType.name + "。" + sanmeiNowText(d,sm),
         "数秘術：ライフパス " + nu.lifePath + "、個人年 " + nu.personalYear + (d.nameNumbers ? "。" + nameNumbersText(d.nameNumbers) : ""),
         "九星気学：本命星 " + KYUSEI_NAMES[ky.honmei].name + "、月命星 " + KYUSEI_NAMES[ky.getsu].name,
         "マヤ暦：KIN" + ma.kin + "、" + MAYA_SEALS[ma.seal].n + "・音" + ma.tone,
@@ -1500,7 +1500,7 @@
   const ZW_WORK = { "紫微": ["lead"], "天府": ["steady"], "太陽": ["lead", "care"], "太陰": ["support", "create"], "武曲": ["expert"], "廉貞": ["indep"], "天機": ["expert"],
     "天同": ["care"], "貪狼": ["create"], "巨門": ["expert"], "天相": ["support"], "天梁": ["care"], "七殺": ["indep"], "破軍": ["indep", "move"] };
   const CENTER_WORK = { "貫索星": ["indep", "expert"], "石門星": ["support"], "鳳閣星": ["create"], "調舒星": ["create", "expert"], "禄存星": ["care"], "司禄星": ["steady"],
-    "車騎星": ["move"], "牽牛星": ["steady", "lead"], "龍高星": ["move", "expert"], "玉堂星": ["expert"] };
+    "車騎星": ["move"], "牽牛星": ["steady"], "龍高星": ["move", "expert"], "玉堂星": ["expert"] };
   const LP_WORK = { 1: ["indep", "lead"], 2: ["support"], 3: ["create"], 4: ["steady"], 5: ["move"], 6: ["care"], 7: ["expert"], 8: ["lead"], 9: ["care"], 11: ["create"], 22: ["lead"], 33: ["care"] };
   const KY_WORK = { 1: ["expert"], 2: ["support", "steady"], 3: ["indep"], 4: ["support"], 5: ["lead"], 6: ["lead", "steady"], 7: ["create"], 8: ["steady"], 9: ["create", "expert"] };
   const SEAL_WORK = [["care"], ["create"], ["create"], ["expert"], ["indep"], ["support"], ["care"], ["create"], ["indep"], ["care"], ["create"], ["indep"], ["move"], ["support"], ["expert"],
@@ -1536,7 +1536,7 @@
     }
     // 算命：中心星
     const sm = calcJintai(d), c = sm.stars.center;
-    add("算命学", "中心星が" + c, CENTER_WORK[c], first((g("JUSSHU_EXPL") || {})[c]));
+    add("算命学", "中心星が" + c, CENTER_WORK[c], sanmeiPosition(sm,"center"));
     // 数秘：ライフパス
     const n = calcNumerology(d.y, d.m, d.d), lp = (g("NUMEROLOGY_MEANINGS") || {})[n.lifePath] || {};
     add("数秘術", "ライフパス" + n.lifePath, LP_WORK[n.lifePath], first(lp.career));
@@ -1640,7 +1640,7 @@
   //   ①知りたいこと別のまとめ（何個の占術がそろったか）②各占術の画面の読み（節を選んで抜粋）③知りたいことへの答え8つ、を足す
   const DIGEST_SEC = { // AIへ渡す節（見出しに含まれる語）。数値の表・用語の説明・早見表は入れない（数値は相談文の上の段にある）
     "西洋占星術": ["3つの核", "10天体"], "四柱推命": ["日主", "守護神法", "位相法"], "紫微斗数": ["命宮 ／", "主要宮の配置"],
-    "算命学": ["人体星図", "天中殺"], "数秘術": ["ライフパス", "バースデー", "ピナクル", "仕事", "人間関係", "注意"],
+    "算命学": ["人体星図", "後天運", "天中殺"], "数秘術": ["ライフパス", "バースデー", "ピナクル", "仕事", "人間関係", "注意"],
     "九星気学": ["本命星と月命星", "傾斜宮", "人間関係", "今年の運勢", "今後の流れ", "注意"],
     "マヤ暦": ["太陽の紋章", "銀河の音", "ウェイブスペル", "仕事", "人間関係", "注意"],
     "宿曜": ["あなたの宿", "仕事", "人間関係", "注意"], "インド占星術": ["月の星座", "仕事", "人間関係", "注意", "ダシャー"] };
@@ -1867,7 +1867,7 @@
   const BY_CENTER = { // 算命学の中心星
     like: { "貫索星": ["freedom"], "石門星": ["bond"], "鳳閣星": ["joy"], "調舒星": ["joy", "truth"], "禄存星": ["help", "respect"], "司禄星": ["stability"], "車騎星": ["achieve"], "牽牛星": ["respect"], "龍高星": ["freedom", "truth"], "玉堂星": ["truth"] },
     money: { "貫索星": ["earn"], "石門星": ["people"], "鳳閣星": ["spend"], "調舒星": ["skill"], "禄存星": ["people", "spend"], "司禄星": ["save"], "車騎星": ["deal"], "牽牛星": ["earn"], "龍高星": ["skill", "deal"], "玉堂星": ["skill", "save"] },
-    love: { "貫索星": ["free", "deep"], "石門星": ["wide", "harmony"], "鳳閣星": ["wide"], "調舒星": ["deep"], "禄存星": ["give", "wide"], "司禄星": ["give", "deep"], "車騎星": ["passion"], "牽牛星": ["lead", "deep"], "龍高星": ["free"], "玉堂星": ["deep", "harmony"] },
+    love: { "貫索星": ["free", "deep"], "石門星": ["wide", "harmony"], "鳳閣星": ["wide"], "調舒星": ["deep"], "禄存星": ["give", "wide"], "司禄星": ["give", "deep"], "車騎星": ["passion"], "牽牛星": ["deep"], "龍高星": ["free"], "玉堂星": ["deep", "harmony"] },
     decide: { "貫索星": ["gut"], "石門星": ["talk"], "鳳閣星": ["gut"], "調舒星": ["gut", "think"], "禄存星": ["talk"], "司禄星": ["wait"], "車騎星": ["act"], "牽牛星": ["think"], "龍高星": ["gut"], "玉堂星": ["think"] },
   };
   const BY_LP = {
@@ -1971,7 +1971,7 @@
     const pick = (o, k) => (o && o[k]) || null;
     const rd = n => (typeof n !== "undefined" ? n : null);
     const SR = rd(typeof SHUKUYO_READ !== "undefined" ? SHUKUYO_READ : null), JR = rd(typeof JYOTISH_READ !== "undefined" ? JYOTISH_READ : null);
-    const NM = rd(typeof NUMEROLOGY_MEANINGS !== "undefined" ? NUMEROLOGY_MEANINGS : null), JE = rd(typeof JUSSHU_EXPL !== "undefined" ? JUSSHU_EXPL : null);
+    const NM = rd(typeof NUMEROLOGY_MEANINGS !== "undefined" ? NUMEROLOGY_MEANINGS : null);
     const workRow = (workReads(d).find(r => r.sys === sys)) || null;
     if (workRow) out.work = { text: "<b>" + esc(workRow.what) + "</b> → 「" + workRow.tags.map(t => WORK_TAGS[t].label).join("」「") + "」。" + WORK_TAGS[workRow.tags[0]].say + "で力が出ます。" + (workRow.note ? '<span class="rs-qa-note">' + esc(workRow.note) + "</span>" : ""),
       tags: workRow.tags, what: workRow.what, note: workRow.note };
@@ -2031,15 +2031,13 @@
       }
     } else if (sys === "算命学") {
       const c = sm.stars.center;
-      out.self = { text: "<b>中心星が" + c + "</b> → " + esc(two(JE && JE[c])) };
+      out.self = { text: "<b>中央の" + c + "</b>　" + esc(sanmeiPosition(sm,"center")) + "。" };
       set("like", "中心星が" + c, VAL_TAGS, BY_CENTER.like[c]);
-      const yb = ((year - 4) % 12 + 12) % 12;
-      let nextT = null; for (let k = 0; k < 12; k++) { const b = ((yb + k) % 12); if (b === sm.k1 || b === sm.k2) { nextT = year + k; break; } }
-      out.life = { text: "<b>" + esc(sm.tenchuType.name) + "</b> → " + (nextT === year ? (yb === sm.k1 ? "今年と来年（" + year + "〜" + (year + 1) + "年）が天中殺の年。" : "今年は天中殺の2年目で、来年の立春に抜ける。") + "新しく大きく始めるより、今あるものを整える時期とされる。" : "次の天中殺は" + nextT + "年から2年間。その2年は、大きく始めるより整えることに向く。") };
+      out.life = { text: "<b>" + esc(sm.tenchuType.name) + "</b>　" + esc(sanmeiNowText(d,sm)) };
       set("decide", "中心星が" + c, DEC_TAGS, BY_CENTER.decide[c]);
       set("money", "中心星が" + c, MONEY_TAGS, BY_CENTER.money[c]);
       set("love", "中心星が" + c, REL_TAGS, BY_CENTER.love[c]);
-      out.health = { text: "<b>十二大従星のエネルギー</b> → 合計" + (sm.juuniYear.e + sm.juuniMonth.e + sm.juuniDay.e) + "/36点。算命学では、生まれ持ったエネルギーの量と読む点数です（20点以上が大きい、12〜19点が中くらい、11点以下が控えめ）。体力や体の強さを測ったものではありません。" };
+      out.health = { text: "<b>十二大従星の推移</b>　" + esc(sanmeiPhases(sm)) + "。点数は各星の伝統的な値です。" };
     } else if (sys === "数秘術") {
       const lp = nu.lifePath, m = (NM && NM[lp]) || {};
       out.self = { text: "<b>ライフパス" + lp + "（" + esc(m.title || "") + "）</b> → " + esc(two(m.desc)) };

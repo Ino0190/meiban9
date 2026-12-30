@@ -433,6 +433,15 @@ window.EPH_READY = new Promise(function (resolve, reject) {
   .arts-item { position:absolute; display:flex; flex-direction:column; align-items:center; gap:1px; animation: artsCounterSpin 40s linear infinite; }
   .arts-item-icon { color:#8B6914; font-size:14px; line-height:1; }
   .arts-item-label { color:#7a5c0a; font-size:9px; letter-spacing:0.03em; white-space:nowrap; opacity:0.85; }
+.sanmei-scroll {overflow-x:auto; max-width:100%;}
+.sanmei-scroll table {width:100%; border-collapse:collapse; font-size:14px; text-align:left;}
+.sanmei-scroll td, .sanmei-scroll th {padding:7px 8px; border-bottom:1px solid var(--border);}
+.sanmei-scroll th {color:var(--gold);}
+.sanmei-jun td {text-align:center; white-space:nowrap;}
+.sanmei-jun .natal {background:var(--hi); font-weight:bold;}
+.sanmei-time {margin:16px 0;}
+.sanmei-time details {margin-top:12px;}
+.sanmei-time summary {cursor:pointer;}
 /* ── 総合鑑定のまとめ（synthesis.js） ── */
 .rs{max-width:960px;margin:0 auto 28px;text-align:left}
 .rs-hero{display:grid;grid-template-columns:200px 1fr;gap:28px;align-items:center;padding:24px;background:linear-gradient(135deg,#fdf6e8 0%,#f5f0e4 100%);border:1px solid var(--gold);border-radius:12px;margin-bottom:28px}
@@ -1035,8 +1044,8 @@ a.rs-go:hover{color:#6a4e10}
 </div>
 
 <script src="lunar-data.js?v=2"></script>
-<script src="type-judge.js?v=16"></script>
-<script src="synthesis.js?v=41"></script>
+<script src="type-judge.js?v=17"></script>
+<script src="synthesis.js?v=42"></script>
 <script>
 /* ============ 共通定数 ============ */
 // GAS WebApp URL（デプロイ後にここを書き換え）
@@ -1046,7 +1055,7 @@ const DIVINATION_INTRO = {
   western: {title:"西洋占星術", origin:"古代バビロニア（紀元前2000年頃）→ギリシャ→ローマ→現代", what:"生まれた瞬間の太陽・月・惑星の位置から、性格・才能・人生の傾向を読む。太陽星座（いわゆる「星座占い」）はその一部に過ぎず、本来は10天体×12星座×12ハウス×アスペクト（角度）の複合的な体系。", strong:"性格の多面性、才能の方向性、人生の大きなテーマ。特にアスペクト（惑星同士の角度）が個人の独自性を示す。"},
   shichu: {title:"四柱推命", origin:"中国（唐代・約1300年前）。日本には江戸時代に伝来。", what:"生年月日時を天干地支（干支）で表し、五行（木火土金水）のバランスから運命を読む。「日主」（生まれた日の干）が自分自身を表し、他の干支との関係で性格・運勢・相性を判断する。", strong:"五行のバランスから見た強み・弱み、10年周期の大運による人生の流れ、具体的な時期の吉凶。東洋占術の中で最も論理的・体系的。"},
   ziwei: {title:"紫微斗数", origin:"中国（宋代・約1000年前）。陳希夷が体系化したとされる。", what:"生年月日時から12の宮（命宮・財帛宮・官禄宮など）に星を配置し、人生の各領域（性格・お金・仕事・恋愛・健康など）を個別に読む。「命宮」の主星が人生全体の基調を決める。", strong:"人生の12領域を個別に詳しく読める。「お金の稼ぎ方」「仕事の方向性」「人間関係」など具体的。10年周期の大限で時期も読める。"},
-  sanmei: {title:"算命学", origin:"中国（戦国時代〜漢代）→日本で独自発展（高尾義政が体系化）。", what:"生年月日から「人体星図」（十大主星5つ＋十二大従星3つ）を算出し、性格・才能・エネルギーの時間分布・天中殺を読む。四柱推命と同じ干支ベースだが、星の体系と解釈方法が異なる。", strong:"人体星図による「場面ごとの顔」の分析、十二大従星によるエネルギーの時間分布（いつ元気でいつ省エネか）、天中殺による人生の構造的テーマ。"},
+  sanmei: {title:"算命学", origin:"中国（戦国時代〜漢代）→日本で独自発展（高尾義政が体系化）。", what:"生年月日から「人体星図」（十大主星5つ＋十二大従星3つ）を算出し、性格・才能・エネルギーの時間分布・天中殺を読む。四柱推命と同じ干支ベースだが、星の体系と解釈方法が異なる。", strong:"人体星図による「場面ごとの顔」の分析、十二大従星に表れる時期ごとのテーマ、大運と年運の星、出生時の三柱との関係。"},
   numerology: {title:"数秘術", origin:"古代ギリシャ（ピタゴラス・紀元前6世紀）→カバラ→現代。", what:"生年月日の数字を足して1桁（またはマスターナンバー11/22/33）にした「ライフパスナンバー」から、人生のテーマと才能を読む。9年周期の「パーソナルイヤー」で今年の流れも分かる。", strong:"シンプルで直感的。1つの数字に人生のテーマが凝縮される。9年周期で「今年は何をすべきか」が明確。"},
   kyusei: {title:"九星気学", origin:"中国（漢代）→日本で独自発展。方位学としても使われる。", what:"生まれた年から「本命星」（一白〜九紫の9種類）、生まれた月から「月命星」を算出。性格・運勢・方位の吉凶を読む。日本で最もポピュラーな東洋占術の一つ。", strong:"本命星による基本性格、月命星による内面の性格、方位の吉凶（引越し・旅行の方角選び）。シンプルで実用的。"},
   maya: {title:"マヤ暦（ドリームスペル）", origin:"古代マヤ文明の260日暦（ツォルキン）を元に、ホゼ・アグエイアスらが1990年ごろに作った「ドリームスペル（13の月の暦）」の数え方。日本で広く使われている方式で、古代マヤの数え方とは同じ日でもKINが違う。", what:"260日周期でKINナンバー（1〜260）を算出（1987年7月26日＝KIN34の系列）。20の「太陽の紋章」と13の「銀河の音」の組み合わせで、魂の目的と役割を読む。", strong:"「魂の目的」という深い視点。20の紋章が示す本質と、13の音が示す役割の組み合わせ。他の占術にはない「宇宙的な使命」の視点。"},
@@ -2282,11 +2291,11 @@ function nextYearLines(p){
   const sum = [...String(cal), ...String(p.m), ...String(p.d)].reduce((a, b) => a + Number(b), 0);
   let py = sum; while (py > 9) py = [...String(py)].reduce((a, b) => a + Number(b), 0);
   const honmei = calcKyusei(p.y, p.m, p).honmei, pal = kyuseiPalaceOf(honmei, kyuseiYearStar(ry));
-  const sm = calcJintai(p), b = ((ry - 4) % 12 + 12) % 12, hit = b === sm.k1 || b === sm.k2;
+  const sm = calcJintai(p);
   return [
     `数秘術（${cal}年）: パーソナルイヤー${py}。${PERSONAL_YEAR_MEANINGS[py] || ""}`,
     `九星気学（${ry}年の立春から）: ${KYUSEI_NAMES[honmei].name}は${KYUSEI_PALACE_NAME[pal]}${pal === 5 ? "" : "（" + KYUSEI_PALACE_DIR[pal] + "）"}に回座${pal === 5 ? "。9年に一度の節目の年とされる" : ""}`,
-    `算命学（${ry}年・${BRANCHES[b]}年の立春から）: ${hit ? "天中殺の年。大きく始めるより整えることに向くとされる" : "天中殺の年ではない"}`,
+    "算命学（立春から）: " + sanmeiAnnualLine(sanmeiAnnual(p, sm, ry)),
   ];
 }
 const PRE_NOTE_RULE = "- 計算値の食い違いや、境目に近くて断定できない材料があるときだけ、最初に「## 読む前に」という見出しを置き、3行以内で書いてよい。無ければ置かない。";
@@ -2538,24 +2547,19 @@ ${ziweiDayunLines}`}
 ━━━━━━━━━━━━━━━━━━━━
 ${(() => {
   const sm = calcJintai(d);
-  const allStars = [sm.stars.north, sm.stars.west, sm.stars.center, sm.stars.east, sm.stars.south];
-  const totalE = sm.juuniYear.e + sm.juuniMonth.e + sm.juuniDay.e;
+  const du = calcSanmeiDayun(d, sm), year = kyuseiNowYear();
   const dayNote = sm.day.stem + sm.day.branch !== d.day.stem + d.day.branch
     ? `◆ 日柱: ${sm.day.stem}${sm.day.branch}（算命学は生まれた時刻を使わないので、生まれた日付どおり。四柱推命の日柱 ${d.day.stem}${d.day.branch} とは違う）\n\n` : "";
-  return `${dayNote}◆ 人体星図（十大主星）
-  北（頭）: ${sm.stars.north}
-  西（右手）: ${sm.stars.west}
-  中央: ${sm.stars.center}
-  東（左手）: ${sm.stars.east}
-  南（腹）: ${sm.stars.south}
-
-◆ 十二大従星（エネルギー値）
-  年支: ${sm.juuniYear.n}（${sm.juuniYear.e}/12点）
-  月支: ${sm.juuniMonth.n}（${sm.juuniMonth.e}/12点）
-  日支: ${sm.juuniDay.n}（${sm.juuniDay.e}/12点）
-  合計: ${totalE}/36点
-
-◆ 天中殺: ${sm.tenchuType.name}（${BRANCHES[sm.k1]}年・${BRANCHES[sm.k2]}年の2年間。立春で切り替わる）`;
+  return `${dayNote}◆ 人体星図（十大主星・配置別）
+${SANMEI_POSITIONS.map((pos,i) => SANMEI_LABELS[i] + " " + sm.stars[pos] + "：" + sanmeiPosition(sm,pos)).join("\n")}
+◆ 十二大従星の推移　${sanmeiPhases(sm)}
+◆ 天中殺　${sm.tenchuType.name}。日柱${sm.day.stem}${sm.day.branch}の旬：${sanmeiJun(sm).join("・")}
+◆ 大運　${du.note}
+${du.rows.map(sanmeiDecadeLine).join("\n")}
+${du.rows.length ? "大運天中殺（支の一致による基本判定・表示期間内） " + du.ranges.map(sanmeiRange).join("、") : ""}
+◆ 年運（各年の立春から）
+${[year,year+1].map(y => sanmeiAnnualLine(sanmeiAnnual(d,sm,y))).join("\n")}
+星の点数から吉凶を付けたり、天中殺から家庭環境や成果が出る年齢を決めたりしないこと。`;
 })()}
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -2695,7 +2699,7 @@ ${PRE_NOTE_RULE}
 ## 8. この人への手紙
 全体を通じて最も伝えたいことを、温かく、しかし正直に。最後の1文は、この鑑定で「自分とは違う」と感じたところを1つ教えてほしい、という問いかけにする（読み手の答えから対話を続けるため）。
 
-※ 天体位置は Swiss Ephemeris（Moshier暦）の毎日の値を3次補間したもの（太陽・月で約0.001°）。生年1920〜2080年に対応。旧暦は冬至の月を11月とする定気法（日本時間）。紫微斗数は14主星＋四化（生年干・大限干・流年干）を実装済み。算命学は人体星図（十大主星＋十二大従星）＋天中殺を実装。マヤ暦・宿曜・インド占星術（ダシャー＋ナクシャトラ）も計算済みです。
+※ 天体位置は Swiss Ephemeris（Moshier暦）の毎日の値を3次補間したもの（太陽・月で約0.001°）。生年1920〜2080年に対応。旧暦は冬至の月を11月とする定気法（日本時間）。紫微斗数は14主星＋四化（生年干・大限干・流年干）を実装済み。算命学は人体星図・天中殺・大運・年運を実装。マヤ暦・宿曜・インド占星術（ダシャー＋ナクシャトラ）も計算済みです。
 `;
 }
 
@@ -2836,6 +2840,8 @@ ${typeInfoText}
 ◆ 算命学
   中心星: ${smA.stars.center} × ${smB.stars.center}
   天中殺: ${smA.tenchuType.name} × ${smB.tenchuType.name}（${smA.tenchuType.name===smB.tenchuType.name?"同じ":"異なる"}）
+  あなた：${sanmeiNowText(d,smA)}
+  お相手：${sanmeiNowText(db,smB)}
 
 ◆ 数秘術
   ライフパス: ${nA.lifePath} × ${nB.lifePath}
@@ -3208,7 +3214,8 @@ function compatFactRows(tabKey, d, db) {
       return [
         {label:"中心星", a:smA.stars.center, b:smB.stars.center, note:smA.stars.center===smB.stars.center?"同じ中心星。深く理解し合えるが、似すぎて衝突することも。":"異なる中心星。互いの視点の違いが刺激になる。"},
         {label:"北（頭）", a:smA.stars.north, b:smB.stars.north},
-        {label:"天中殺", a:smA.tenchuType.name, b:smB.tenchuType.name, note:smA.tenchuType.name===smB.tenchuType.name?"同じ天中殺。人生の課題が似ていて、深く共感できる。":"異なる天中殺。互いの弱点が重ならず、補い合える。"},
+        {label:"現在の大運・年運", a:sanmeiNowText(d, smA), b:sanmeiNowText(db, smB), note:"年運は各年の立春から読みます。"},
+        {label:"天中殺", a:smA.tenchuType.name, b:smB.tenchuType.name, note:smA.tenchuType.name===smB.tenchuType.name?"年運天中殺の年が重なります。":"天中殺の支が異なり、それぞれ別の年に巡ります。"},
       ];
     }
     if (tabKey === "numerology") {
@@ -3331,9 +3338,9 @@ function compatHeader(tabKey) {
       const sameTenchu = smA.tenchuType.name === smB.tenchuType.name;
       const sameCenter = smA.stars.center === smB.stars.center;
       return {
-        good: [...(sameTenchu?["同じ天中殺で人生の課題が似ている"]:["異なる天中殺で互いの弱点を補える"]), ...(sameCenter?["中心星が同じで深く理解し合える"]:[])],
+        good: [...(sameTenchu?["年運天中殺の年が重なる"]:["それぞれの年運天中殺の年は異なる"]), ...(sameCenter?["中心星が同じで深く理解し合える"]:[])],
         bad: sameCenter ? ["似すぎて衝突することも"] : [],
-        careful: ["天中殺の時期（寅卯/辰巳など該当期）は大きな決断を避ける"],
+        careful: ["年運を見るときは、年支・月支・日支のどこに関係が出るかを一人ずつ確認する"],
       };
     }
     if (tabKey === "numerology") {
@@ -3661,7 +3668,7 @@ function renderWest(){
       const crossNote = sunMoonCross===0||sunMoonCross===12?"あなたの太陽とお相手の月が同じ星座。相手はあなたの本質を無意識に理解している。深い縁。":"";
       return `
       <div class="card hi" style="margin-bottom:16px;">
-        <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+        <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
         <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
       </div>
       <div class="card" style="margin-bottom:16px;">
@@ -4278,12 +4285,12 @@ function renderShichu(){
     else if (LIU_HE[brA] === brB) brCompat = "日支が六合＝深い縁。自然と惹かれ合う関係。結婚相性◎。";
     else if (CHONG[brA] === brB) brCompat = "日支が冲（ちゅう）＝正反対の性質。刺激的だが衝突も多い。";
     else if (SAN_HE.some(g => g.includes(brA) && g.includes(brB))) brCompat = "日支が三合＝協力関係。チームワークが良い。";
-    // お相手はこういう人（平易な説明）
+    // お相手の中心星と天中殺（平易な説明）
     const dmTheme = dayMasterTheme(dayStemB);
     const sentences = dmTheme.split("。").filter(s=>s.trim());
     const partnerDesc = sentences.length >= 2 ? sentences[1] + "。" + (sentences[2] ? sentences[2] + "。" : "") : sentences[0] + "。";
     return `<div class="card hi" style="margin-bottom:16px;">
-      <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+      <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
       <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
     </div>
     <div class="card" style="margin-bottom:16px;">
@@ -4511,37 +4518,27 @@ function dayunDirKnown(d){ return !!d && (d.sex === "M" || d.sex === "F"); }
 function dayunDirNote(d, what){
   return dayunDirKnown(d) ? "" : `性別を選んでいないので、${what}の向き（順行・逆行）が決まりません。下は仮に逆行で出しています。性別を選ぶと決まります。`;
 }
-// 大運算出（精密版：節気ベースの起運年齢計算）
+function dayunForward(d){
+  const yang = STEMS.indexOf(d.year.stem) % 2 === 0;
+  return (d.sex === "M" && yang) || (d.sex === "F" && !yang);
+}
+// 前後の節の瞬間を共用する。立運年齢の日数の数え方は各占術側で決める。
+function dayunTerm(d, forward){
+  if (typeof EPH === "undefined" || !EPH.sun) return null;
+  const index = Math.floor(d.jd - EPH_START_JD);
+  if (index < 30 || index >= EPH.sun.length - 40) return null;
+  const offset = ((d.sunLon - 15) % 30 + 30) % 30;
+  const prevLon = norm360(d.sunLon - offset);
+  const prev = sunCrossJd(prevLon, d.jd - offset / 0.9856);
+  return forward ? sunCrossJd(norm360(prevLon + 30), prev + 30.4) : prev;
+}
 function calcDayun(d){
-  const yearStemIdx = STEMS.indexOf(d.year.stem);
-  const yearYang = yearStemIdx % 2 === 0; // 甲丙戊庚壬=陽
-  const forward = (d.sex==="M" && yearYang) || (d.sex==="F" && !yearYang);
+  const forward = dayunForward(d);
   const monthStemIdx = STEMS.indexOf(d.month.stem);
   const monthBranchIdx = BRANCHES.indexOf(d.month.branch);
 
-  // 節気ベースの起運年齢計算（順行は次の節、逆行は前の節までの日数を3日＝1歳で数える。節＝立春315°から30°ごと）
-  let startAge = 3; // デフォルト
-  if (typeof EPH !== "undefined" && EPH.sun) {
-    const birthJd = d.jd;
-    const birthDayIdx = Math.floor(birthJd - EPH_START_JD);
-
-    // 天文暦の表の中だけ（表は生年の範囲1920〜2080年の前後に余白がある）。
-    // 旧版は表の最後の400日を一律で外して3歳にしていた（2080年生まれで1歳のはずが3歳。2026-10-20 監査）
-    if (birthDayIdx >= 30 && birthDayIdx < EPH.sun.length - 40) {
-      // 生まれた瞬間の太陽黄経から、前後の節（15°＋30°n）を通る瞬間をニュートン法で直接求める。
-      // 旧版の「生まれた日の0時から1日刻み」の探し方は、生まれた日の節入りを順行では生まれる前でも拾い（→1歳）、
-      // 逆行では生まれる前でも見落とす（→前の月の節で9歳）ことがあった（2026-10-20・300人中4人）
-      const s = d.sunLon, k = (((s - 15) % 30) + 30) % 30;
-      const prevT = sunCrossJd(norm360(s - k), birthJd - k / 0.9856);
-      const targetJd = forward ? sunCrossJd(norm360(s - k + 30), prevT + 30.4) : prevT;
-      if (targetJd) {
-        const daysDiff = Math.abs(birthJd - targetJd);
-        startAge = Math.round(daysDiff / 3); // 3日=1歳、整数に丸め
-        // 0歳になる人は1歳から。上は10歳まである（節の間は最大約31日＝10.3歳）。旧版は9歳で止めていた
-        if (startAge < 1) startAge = 1;
-      }
-    }
-  }
+  const term = dayunTerm(d, forward);
+  const startAge = Number.isFinite(term) ? Math.max(1, Math.round(Math.abs(d.jd - term) / 3)) : 3;
 
   const list = [];
   for (let i=0; i<8; i++){
@@ -4921,7 +4918,7 @@ function renderZiwei(){
     })();
     const spouseStarsB = (distB[(lifeIdxB - 2 + 12) % 12] || []).length ? distB[(lifeIdxB - 2 + 12) % 12] : ["星なし"];
     return `<div class="card hi" style="margin-bottom:16px;">
-      <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+      <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
       <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
     </div>
     <div class="card" style="margin-bottom:16px;">
@@ -5348,7 +5345,7 @@ const JUSSHU_EXPL = {
   "禄存星":"魅力・引力・回転財。人を惹きつける華やかさ。お金が入っては出ていく。",
   "司禄星":"蓄積・堅実・家庭。コツコツ積み上げる力。貯蓄と安定を重視する星。",
   "車騎星":"行動・闘争・スピード。即断即決で動く攻撃の星。じっとしていられない。",
-  "牽牛星":"名誉・責任・プライド。社会的地位を重んじ、正道を歩む星。リーダー気質。",
+  "牽牛星":"自尊心・責任・礼節。役割や約束を大切にする星。",
   "龍高星":"冒険・改革・放浪。未知の世界に飛び込む知性。型破りで革新的。",
   "玉堂星":"学問・伝統・母性。知識を吸収し体系化する星。教える才能。正統派の知性。"
 };
@@ -5356,18 +5353,18 @@ const JUSSHU_EXPL = {
 // 十二大従星（日干×支の組み合わせで決定）
 // テーブル: JUUNI[stemIdx][branchIdx] = {name, energy}
 const JUUNI_STARS = [
-  {n:"天報星",e:3,ex:"胎児の星。多芸多才、変化を好む。器用だが定まりにくい。"},
-  {n:"天印星",e:6,ex:"赤ちゃんの星。愛される才能、素直さ、目上の引き立て。"},
-  {n:"天貴星",e:9,ex:"幼児の星。品格と誇り、プライドが高い。上品で気位がある。"},
-  {n:"天恍星",e:7,ex:"少年少女の星。夢見がち、ロマンチスト。理想と現実の間で揺れる。"},
-  {n:"天南星",e:10,ex:"青年の星。情熱と闘志、前進あるのみ。エネルギーが最も強い。"},
-  {n:"天禄星",e:11,ex:"壮年の星。堅実で現実的、最も安定したエネルギー。信頼される。"},
-  {n:"天将星",e:12,ex:"王者の星。最大エネルギー。リーダーの器だが、使いこなすのが難しい。"},
-  {n:"天堂星",e:8,ex:"老人の星。経験と知恵、落ち着き。引退後の安定、奉仕の精神。"},
-  {n:"天胡星",e:4,ex:"病人の星。霊感・直感・芸術性。現実より精神世界に生きる。"},
-  {n:"天極星",e:2,ex:"死人の星。無欲・達観・悟り。執着がなく、本質を見抜く。"},
-  {n:"天庫星",e:5,ex:"入墓の星。先祖・蓄積・墓守。過去を大切にし、伝統を守る。"},
-  {n:"天馳星",e:1,ex:"あの世の星。最小エネルギー。瞬発力はあるが持続しない。霊的。"}
+  {n:"天報星",e:3,theme:"変化",ex:"環境に応じて別の可能性を試す。"},
+  {n:"天印星",e:6,theme:"吸収",ex:"周囲の言葉や経験を受け取る。"},
+  {n:"天貴星",e:9,theme:"自覚",ex:"自分の立場を自覚して学ぶ。"},
+  {n:"天恍星",e:7,theme:"理想",ex:"理想のあり方を思い描く。"},
+  {n:"天南星",e:10,theme:"前進",ex:"課題に向かって行動する。"},
+  {n:"天禄星",e:11,theme:"安定",ex:"現実に足場を築く。"},
+  {n:"天将星",e:12,theme:"統率",ex:"集団の役割を引き受ける。"},
+  {n:"天堂星",e:8,theme:"経験・助言",ex:"経験を振り返り人に伝える。"},
+  {n:"天胡星",e:4,theme:"感性",ex:"感覚や想像を表現に結ぶ。"},
+  {n:"天極星",e:2,theme:"達観",ex:"視点を変えて物事をとらえる。"},
+  {n:"天庫星",e:5,theme:"探究・蓄積",ex:"ひとつのテーマを掘り下げ、経験を蓄える。"},
+  {n:"天馳星",e:1,theme:"瞬発",ex:"状況の変化に素早く応じる。"},
 ];
 
 // 十二大従星の算出テーブル（日干index × 支index → JUUNI_STARSのindex）
@@ -5398,7 +5395,6 @@ function getTenchu(dayStem, dayBranch){
   // 干支番号 = (sIdx, bIdx) の組から算出
   // 天中殺は日干支の「空亡」= 10干が12支に配当されたとき余る2支
   // 甲子旬(0-9)→戌亥空亡, 甲戌旬(10-19)→申酉空亡, ...
-  const ganzhi = ((sIdx % 10) - (bIdx % 12) + 12) % 12;
   // 旬の先頭支index = bIdx - sIdx (mod 12)
   const startBranch = ((bIdx - sIdx) % 12 + 12) % 12;
   // 空亡 = startBranch + 10, startBranch + 11 (mod 12)
@@ -5407,18 +5403,9 @@ function getTenchu(dayStem, dayBranch){
   return [k1, k2];
 }
 
-const TENCHU_TYPES = {
-  "子丑":{name:"子丑天中殺",desc:"親や家系から受け継ぐ「レール」が薄い人。良くも悪くも親の敷いた道に乗れないので、自分でゼロから道を作ることになる。逆に言えば、家系のしがらみに縛られない自由がある。「初代運」と呼ばれ、自分が一族の新しい起点になるタイプ。"},
-  "寅卯":{name:"寅卯天中殺",desc:"会社や組織の中で「普通のポジション」に収まりにくい人。出世コースに乗るより、自分の裁量で動ける立場の方が力を発揮する。独立・フリーランス・社内でも特殊なポジションに縁がある。「組織に属しながら組織人ではない」という不思議な立ち位置が合う。"},
-  "辰巳":{name:"辰巳天中殺",desc:"頭の中が忙しい人。考えることが止まらず、精神的に不安定になりやすい面がある。しかしその分、普通の人が見えないものが見える。深い思索力・直感・スピリチュアルな感性を持つ。考えすぎて動けなくなる時は、体を動かすことで抜け出せる。"},
-  "午未":{name:"午未天中殺",desc:"努力がすぐに結果に結びつきにくい人。「こんなにやっているのに報われない」と感じやすい。しかし蓄積は確実にされていて、40代後半以降に実りやすいとされる。若い頃の苦労が全て伏線になる「遅咲き型」。焦らないことが最大の戦略。"},
-  "申酉":{name:"申酉天中殺",desc:"パートナーや身近な人との関係に波が出やすい人。身近な人との関係が、人生の転機になりやすいとされる。しかしその経験が「人を見る目」を鍛え、最終的には本当に合う人を見極められるようになる。人間関係の達人になれる素質。"},
-  "戌亥":{name:"戌亥天中殺",desc:"「安定した家庭」「穏やかな老後」という一般的な幸せの形に収まりにくい人。しかしその分、精神的な自由度が非常に高い。型にはまらない生き方、常識に縛られない発想ができる。晩年は物質的な安定より精神的な豊かさで満たされるタイプ。"}
-};
-
 function getTenchuType(k1, k2){
-  const pair = BRANCHES[k1] + BRANCHES[k2];
-  return TENCHU_TYPES[pair] || {name:pair+"天中殺", desc:""};
+  const a = BRANCHES[k1], b = BRANCHES[k2];
+  return {name:a + b + "天中殺", desc:"日柱の旬で空になる支は" + a + "・" + b + "です。年運では年の支、大運では10年ごとの支と照合します。"};
 }
 
 // 人体星図の算出（高尾式）
@@ -5457,47 +5444,127 @@ function calcJintai(d){
   return { stars, zokan, days, juuniYear, juuniMonth, juuniDay, tenchuType, k1, k2, day: D };
 }
 
-// 算命学の柱ごとの意味を生成
-function pillarMeaning(type, d){
-  const dayStem = (d.dayCal || d.day).stem;   // 算命学は生まれた日付どおりの日柱
-  if (type === "day") {
-    return dayMasterTheme(dayStem);
+// 人体星図。配列は中央・北・東・南・西の順。同じ星でも配置先によって読む場面が異なる。
+const SANMEI_POSITIONS = ["center", "north", "east", "south", "west"];
+const SANMEI_LABELS = ["中央", "北", "東", "南", "西"];
+const SANMEI_READINGS = {
+  貫索星:["自分の基準を守る", "目上とも自分の考えを保つ", "社会で独自の役割を築く", "後輩の自立を尊重する", "身近な関係で互いの領域を守る"],
+  石門星:["仲間との協調を大切にする", "先輩や目上との協力を図る", "社会で仲間をつなぐ", "後輩と対話しながら進める", "対等な協力関係を築く"],
+  鳳閣星:["経験を自然な言葉で表す", "目上とも飾らずに語る", "人との交流で見聞を広げる", "体験したことを後輩に伝える", "日常の楽しみを分かち合う"],
+  調舒星:["感覚を磨いて自分なりに表す", "目上の言葉を自分の感覚で受け取る", "社会で独自の表現を探る", "自分の感性を作品や言葉で伝える", "親しい相手との繊細な距離感を読む"],
+  禄存星:["人に心を配る", "目上との間で恩に応える", "人や資源を周囲に分ける", "後輩を支える", "身近な相手に手を差し伸べる"],
+  司禄星:["日々の積み重ねを大切にする", "目上との信頼を少しずつ育てる", "社会で経験と信用を蓄積する", "日々の工夫を後輩に引き継ぐ", "暮らしの基盤を一緒に整える"],
+  車騎星:["課題に行動で応じる", "目上から託されたことを実行する", "社会の課題に率先して取り組む", "実践を通じて手本を示す", "身近な相手を行動で支える"],
+  牽牛星:["自尊心を保ち、自分の役割に責任を持つ", "目上への礼節や立場に応じた振る舞いを重んじる", "社会で引き受けた役割を果たす", "役割や手順を後輩に伝える", "身近な相手との約束を大切にする"],
+  龍高星:["体験から学び、自分の見方を更新する", "先人の知識を問い直しながら学ぶ", "社会に新しい方法を取り入れる", "改革のために知識を習得し、後輩に伝える", "違う経験や考え方を持ち寄る"],
+  玉堂星:["学んだ知識を整理する", "師や先人の知恵を受け継ぐ", "社会で知識や伝統を共有する", "蓄えた知識を順序立てて教える", "共に学ぶことで理解を深める"]
+};
+function sanmeiPosition(sm, pos){
+  return SANMEI_READINGS[sm.stars[pos]][SANMEI_POSITIONS.indexOf(pos)];
+}
+function sanmeiPhases(sm){
+  return [["初年期", sm.juuniYear], ["中年期", sm.juuniMonth], ["晩年期", sm.juuniDay]]
+    .map(([label, star]) => label + " " + star.n + "（" + star.theme + "・" + star.e + "点）").join(" → ");
+}
+function sanmeiJun(sm){
+  // 空の2支の次から、甲～癸を順番に置く。
+  return Array.from({length:12}, (_, i) => {
+    const branch = BRANCHES[(sm.k2 + 1 + i) % 12];
+    return i < 10 ? STEMS[i] + branch : "空（" + branch + "）";
+  });
+}
+function sanmeiTransit(sm, stem, branch){
+  const bi = BRANCHES.indexOf(branch);
+  return {
+    gz: stem + branch,
+    main: JUSSHU_MAP[tenGod(sm.day.stem, stem)],
+    minor: JUUNI_STARS[JUUNI_TABLE[STEMS.indexOf(sm.day.stem)][bi]].n,
+    voidBranch: bi === sm.k1 || bi === sm.k2
+  };
+}
+
+function calcSanmeiDayun(d, sm){
+  if (!dayunDirKnown(d)) return {rows:[], note:"性別未選択のため、大運の順逆・開始年齢は未判定です。"};
+  const forward = dayunForward(d);
+  const term = dayunTerm(d, forward);
+  if (!Number.isFinite(term)) return {rows:[], note:"節入りを確認できず、大運の開始年齢は未判定です。"};
+  const jstDay = jd => Math.floor(jd + 0.5 + 9/24);
+  const days = Math.abs(jstDay(term) - jstDay(d.jd));
+  const start = Math.max(1, Math.round(days / 3));
+  const termDate = new Date((jstDay(term) - 2440588) * 86400000).toISOString().slice(0, 10);
+  const termName = SETSU_NAMES[(Number(termDate.slice(5, 7)) + 10) % 12];
+  const monthStem = STEMS.indexOf(d.month.stem), monthBranch = BRANCHES.indexOf(d.month.branch);
+  const rows = Array.from({length:12}, (_, i) => {
+    const step = (forward ? 1 : -1) * (i + 1);
+    const stem = STEMS[(monthStem + step + 20) % 10], branch = BRANCHES[(monthBranch + step + 12) % 12];
+    return {...sanmeiTransit(sm, stem, branch), start:start + 10*i, end:start + 10*i + 9};
+  });
+  const ranges = [];
+  for (const row of rows.filter(r => r.voidBranch)) {
+    const prev = ranges[ranges.length - 1];
+    if (prev && prev.end + 1 === row.start) prev.end = row.end;
+    else ranges.push({start:row.start, end:row.end});
   }
-  if (type === "year") {
-    const ten = tenGod(dayStem, d.year.stem);
-    const tenName = JUSSHU_MAP[ten] || ten;
-    const meanings = {
-      "正財":"蓄積・堅実・家庭の星。堅実で安定した家庭環境に育った人。物を大切にする価値観、コツコツ積み上げる姿勢は幼少期に身についたもの。経済的な安心感を重視する傾向の原点がここにある。",
-      "偏財":"魅力・引力・回転財の星。変化の多い環境で育った人。柔軟さと社交性は幼少期の経験から来ている。人付き合いの広さや、新しい環境への適応力が自然と身についた。",
-      "正官":"名誉・責任・プライドの星。規律と秩序のある家庭に育った人。「ちゃんとしなさい」という教育が、社会的な信頼を重んじる価値観と責任感を育てた。",
-      "偏官":"行動・闘争・スピードの星。厳しい環境で鍛えられた人。逆境に強い精神力は幼少期に培われた。権威に対する反骨心と、自分で道を切り拓く力の原点がここにある。",
-      "正印":"学問・伝統・母性の星。知的で教育熱心な家庭に育った人。本や知識に囲まれた環境が、生涯にわたる学習意欲の土台を作った。",
-      "偏印":"冒険・改革・放浪の星。独特な家庭環境に育った人。普通とは違う視点で物事を見る力は、幼少期の特殊な経験から来ている。型にはまらない発想力の原点。",
-      "食神":"楽観・表現・食の星。おおらかで楽しい家庭に育った人。食べること、遊ぶこと、表現することへの自然な喜びは、温かい家庭環境が育てた。",
-      "傷官":"繊細・孤独・芸術の星。感受性の強い環境で育った人。芸術的な才能や、人と違うことへのこだわりは、幼少期の感情体験から来ている。",
-      "比肩":"自我・独立・頑固の星。自立を求められた環境に育った人。頼れるのは自分だけという感覚が、独立心と自己信頼の土台を作った。",
-      "劫財":"協調・社交・政治力の星。競争のある環境で育った人。兄弟や周囲との切磋琢磨が、負けず嫌いと行動力を育てた。",
-    };
-    return `幼少期・家庭の星 — ${tenName}（${ten}）。${meanings[ten] || ""}`;
+  const note = "年干" + d.year.stem + "（" + (STEMS.indexOf(d.year.stem)%2 ? "陰" : "陽") + "）・" +
+    (d.sex === "M" ? "男性" : "女性") + "で" + (forward ? "順行" : "逆行") + "。出生 " +
+    [d.y,d.m,d.d].join("/") + " から" + (forward ? "次" : "直前") + "の節「" + termName + "」" + termDate +
+    " まで、日本時間の暦日差は" + days + "日。3日＝1歳で四捨五入し、最低1歳とする方式で" + start +
+    "歳立運。月柱" + d.month.stem + d.month.branch + "を起点とし、星は算命学の日干「" + sm.day.stem + "」から算出。" +
+    (d.setsuDay ? "出生時刻不明の節入り日のため、正午での仮計算です。" : "");
+  return {forward, start, days, termDate, note, rows, ranges};
+}
+function sanmeiRange(row){ return row.start + "〜" + row.end + "歳"; }
+function sanmeiDecadeLine(row){
+  return sanmeiRange(row) + " " + row.gz + " " + row.main + "・" + row.minor + (row.voidBranch ? "（大運天中殺）" : "");
+}
+function sanmeiCurrentDecade(d, du){
+  if (!du.rows.length) return du.note;
+  const age = getCurrentAge(d.y, d.m, d.d);
+  const row = du.rows.find(r => r.start <= age && age <= r.end);
+  const provisional = d.setsuDay ? "（正午の仮値）" : "";
+  if (row) return "現在の大運 " + sanmeiDecadeLine(row) + provisional;
+  return age < du.start ? "初運は" + du.start + "歳から" + provisional : "現在の年齢は大運表の範囲外";
+}
+function sanmeiAnnual(d, sm, year){
+  const stem = STEMS[((year-4)%10+10)%10], bi = ((year-4)%12+12)%12, branch = BRANCHES[bi];
+  const relations = [];
+  for (const [pillar, natal, topic] of [["年支",d.year.branch,"目上や家系との関わり"],["月支",d.month.branch,"仕事や社会での役割"],["日支",sm.day.branch,"日常や身近な相手との関わり"]]) {
+    const ni = BRANCHES.indexOf(natal);
+    let kind;
+    if (Math.abs(ni-bi) === 6) kind = "対冲";
+    else if ((ni + bi) % 12 === 1) kind = "支合";  // 子丑・寅亥・卯戌・辰酉・巳申・午未
+    else if (ni === bi) kind = "同支";
+    else continue;
+    const pair = ni === bi ? natal : BRANCHES[Math.min(ni,bi)] + BRANCHES[Math.max(ni,bi)];
+    relations.push({label:pair + "の" + kind + "（" + pillar + "）", topic});
   }
-  if (type === "month") {
-    const ten = tenGod(dayStem, d.month.stem);
-    const tenName = JUSSHU_MAP[ten] || ten;
-    const meanings = {
-      "正財":"堅実に稼ぎ、信頼を積み上げる仕事スタイル。派手さはないが確実に成果を出す。長期的な信頼関係が最大の資産になる。安定した組織で力を発揮しやすい。",
-      "偏財":"人脈とビジネスセンスで動く仕事スタイル。複数の収入源を持つ傾向。人を巻き込む力があり、営業・企画・経営に向く。お金は入るが出ていくのも早い。",
-      "正官":"組織の中で地位を築く仕事スタイル。規律と責任感で評価される。管理職・公務員・士業に適性。社会的な肩書きが力になる。",
-      "偏官":"変化と挑戦の中で力を発揮する仕事スタイル。安定より刺激を求める。ベンチャー・独立・改革的な仕事に向く。プレッシャーに強い。",
-      "正印":"知識と教育で社会に貢献する仕事スタイル。教える・伝える・体系化する仕事に天性の才能がある。研究・教育・コンサルティングに適性。",
-      "偏印":"独自の専門性で勝負する仕事スタイル。人と違うアプローチで成果を出す。ニッチな分野で第一人者になれる可能性。型にはまらない働き方が合う。",
-      "食神":"楽しみながら成果を出す仕事スタイル。クリエイティブな仕事、飲食、エンタメに縁がある。無理をしないのに結果が出る不思議な力。",
-      "傷官":"才能と表現力で道を切り拓く仕事スタイル。技術職・芸術・専門職に向く。完璧主義で妥協しない。上司との衝突に注意だが、実力は本物。",
-      "比肩":"自分の名前と看板で勝負する仕事スタイル。独立・フリーランス・起業に向く。組織の中では自分の裁量が確保できるポジションが必要。",
-      "劫財":"仲間と競い合いながら成長する仕事スタイル。チームワークと競争の両方が必要。共同経営やパートナーシップで力を発揮。ただし利害の衝突に注意。",
-    };
-    return `仕事・社会の星 — ${tenName}（${ten}）。${meanings[ten] || ""}`;
-  }
-  return "";
+  return {...sanmeiTransit(sm, stem, branch), year, relations};
+}
+function sanmeiAnnualLine(a){
+  const relations = a.relations.map(r => r.label + "・" + r.topic).join("／");
+  return a.year + "年 " + a.gz + " " + a.main + "・" + a.minor + (a.voidBranch ? "（年運天中殺）" : "") +
+    "。 " + (relations || "三柱との対冲・支合・同支はありません") + "。";
+}
+function sanmeiNowText(d, sm){
+  return sanmeiCurrentDecade(d, calcSanmeiDayun(d, sm)).replace(/。$/, "") + "。 " + sanmeiAnnualLine(sanmeiAnnual(d, sm, kyuseiNowYear()));
+}
+function sanmeiTimelineHtml(d, sm){
+  const du = calcSanmeiDayun(d, sm), year = kyuseiNowYear(), age = getCurrentAge(d.y,d.m,d.d);
+  const annual = Array.from({length:21}, (_, i) => sanmeiAnnual(d, sm, year - 4 + i));
+  const annualRow = a => '<tr><th scope="row">' + a.year + '年 ' + a.gz + '</th><td>' + a.main + '・' + a.minor +
+    (a.voidBranch ? '<br>年運天中殺' : '') + '</td><td>' +
+    (a.relations.map(r => r.label + '<br><small>' + r.topic + '</small>').join('<br>') || '該当なし') + '</td></tr>';
+  const annualTable = rows => '<div class="sanmei-scroll"><table><thead><tr><th>立春から</th><th>巡る星</th><th>命式との関係</th></tr></thead><tbody>' +
+    rows.map(annualRow).join('') + '</tbody></table></div>';
+  return '<section class="card sanmei-time"><h3>大運と大運天中殺</h3><p>' + du.note + '</p>' +
+    (du.rows.length ? '<p><strong>大運天中殺 ' + du.ranges.map(sanmeiRange).join('、') + '</strong>（表示期間内）。大運の支と日柱の空の支が重なる期間。移動・拡張などの特殊判定は含みません。</p>' +
+    '<div class="sanmei-scroll"><table><thead><tr><th>満年齢</th><th>大運</th><th>十大主星</th><th>十二大従星</th><th>天中殺</th></tr></thead><tbody>' +
+    du.rows.map(r => '<tr><th scope="row">' + sanmeiRange(r) + (r.start <= age && age <= r.end ? '（現在）' : '') + '</th><td>' +
+      r.gz + '</td><td>' + r.main + '</td><td>' + r.minor + '</td><td>' + (r.voidBranch ? '該当' : '—') + '</td></tr>').join('') +
+    '</tbody></table></div>' : '') + '</section><section class="card sanmei-time"><h3>年運と命式の関係</h3>' +
+    '<p>立春で年が替わります。対冲は向かい合う支、支合は結び付く支、同支は同じ支の重なりです。どの柱に重なるかで、読む場面が変わります。</p>' +
+    annualTable(annual.slice(4,6)) + '<details><summary>' + (year+2) + '〜' + (year+16) + '年の年運</summary>' + annualTable(annual.slice(6)) + '</details>' +
+    '<details><summary>過去4年の年運</summary>' + annualTable(annual.slice(0,4)) + '</details></section>';
 }
 
 /* ── 算命学描画 ── */
@@ -5506,42 +5573,14 @@ function renderSanmei(){
   const sm = calcJintai(d);
 
   const energyColor = e => e >= 10 ? "#c9933a" : e >= 7 ? "#70c080" : e >= 4 ? "#6888a0" : "#804060";
-  const energyWidth = e => (e / 12 * 100).toFixed(0);
-
-  function starCell(pos, label, starName){
-    const expl = JUSSHU_EXPL[starName] || "";
-    const isCenter = pos === "center";
-    const sentences = expl.split("。").filter(s=>s.trim());
-    const desc = sentences.slice(0,2).join("。") + (sentences.length>0?"。":"");
-    return `<div class="cell ${isCenter?"center":""}">
-      <div class="pos-label">${label}</div>
-      <div class="star-name">${starName}</div>
-      <div class="star-sub">${desc}</div>
-    </div>`;
-  }
-
-  const totalEnergy = sm.juuniYear.e + sm.juuniMonth.e + sm.juuniDay.e;
-  const energyLevel = totalEnergy >= 28 ? "天将星型（王者のエネルギー、使いこなすのが課題）"
-    : totalEnergy >= 20 ? "高エネルギー型（行動力と影響力が強い）"
-    : totalEnergy >= 12 ? "中エネルギー型（バランスが取れている）"
-    : "低エネルギー型（省エネで効率的、瞬発力で勝負）";
-
-  // 十大主星の分布分析
-  const allStars = [sm.stars.north, sm.stars.west, sm.stars.center, sm.stars.east, sm.stars.south];
-  const starCount = {};
-  allStars.forEach(s => { starCount[s] = (starCount[s]||0) + 1; });
-  const dominant = Object.entries(starCount).sort((a,b)=>b[1]-a[1])[0];
 
   // 相性特化モード用コンテンツ
   const sanmeiCompatContent = (currentMode === "compat" && dataB) ? (() => {
     const smB = calcJintai(dataB);
     const sameTenchu = sm.tenchuType.name === smB.tenchuType.name;
-    const centerExplB = (JUSSHU_EXPL[smB.stars.center] || "");
-    const centerSentences = centerExplB.split("。").filter(s=>s.trim());
-    const tenchuDesc = smB.tenchuType.desc.split("。").filter(s=>s.trim());
-    const partnerDesc = (centerSentences[1] || centerSentences[0] || "") + "。" + (tenchuDesc[0] || "") + "。（中心星: " + smB.stars.center + " / " + smB.tenchuType.name + "）";
+    const partnerDesc = "中央の" + smB.stars.center + "は「" + sanmeiPosition(smB, "center") + "」と読みます。" + smB.tenchuType.desc;
     return `<div class="card hi" style="margin-bottom:16px;">
-      <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+      <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
       <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
     </div>
     <div class="card" style="margin-bottom:16px;">
@@ -5557,8 +5596,8 @@ function renderSanmei(){
         <div style="padding:10px 14px; background:#f8f6f0; border-radius:6px;">
           <div style="font-size:16px; color:var(--gold); font-weight:700; margin-bottom:4px;">天中殺の組み合わせ</div>
           <div style="font-size:16px; line-height:1.7;">${
-            sameTenchu ? "同じ" + sm.tenchuType.name + "。人生の「枠が外れる領域」が同じ＝深い理解がある。" :
-            "あなた＝" + sm.tenchuType.name + "、お相手＝" + smB.tenchuType.name + "。異なる天中殺＝互いの弱点を補い合える関係。"
+            sameTenchu ? "お二人とも" + sm.tenchuType.name + "で、年運天中殺が同じ年に巡ります。" :
+            "あなたは" + sm.tenchuType.name + "、お相手は" + smB.tenchuType.name + "。年運天中殺の年が異なります。"
           }</div>
         </div>
       </div>
@@ -5572,17 +5611,11 @@ function renderSanmei(){
     ${currentMode === "compat" && dataB ? sanmeiCompatContent : `<div class="card hi" style="margin-bottom:20px;">
       <h3>☯ あなたの算命学 — ひとことで言うと</h3>
       <p><strong style="color:var(--gold)">本質（日主${sm.day.stem}＝${STEM_EL[STEMS.indexOf(sm.day.stem)]}）</strong>: ${dayMasterTheme(sm.day.stem).split("。")[0]}。
-      <br><strong style="color:var(--gold)">行動パターンの核（中心星＝${sm.stars.center}）</strong>: ${JUSSHU_EXPL[sm.stars.center].split("。")[0]}。
-      <br><strong style="color:var(--gold)">エネルギー</strong>: ${totalEnergy >= 28 ? "非常に強い。大きなことを動かせるが、使いこなすのが課題" : totalEnergy >= 20 ? "強い。普通の人より多くのことを同時にこなせる" : totalEnergy >= 12 ? "バランスが取れている。無理なく自分のペースで進める" : "省エネ型。少ない燃料で効率的に動く"}（${totalEnergy}/36点）。
-      <br><strong style="color:var(--gold)">人生の構造的テーマ（${sm.tenchuType.name}）</strong>: ${sm.tenchuType.desc.split("。")[0]}。</p>
-      <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
-        <div style="font-size:14px; color:var(--muted); margin-bottom:8px;">— 人生のエネルギー曲線</div>
-        <div style="font-size:14px; color:#888; line-height:1.8;">◀ 前半生：${sm.juuniYear.ex.split("。")[0]}（${sm.juuniYear.n}・${sm.juuniYear.e}点）</div>
-        <div style="font-size:15px; color:var(--gold); font-weight:600; line-height:1.8; padding:4px 8px; background:#f8f0e0; border-radius:4px; margin:4px 0;">● 中盤：${sm.juuniMonth.ex.split("。")[0]}（${sm.juuniMonth.n}・${sm.juuniMonth.e}点）← いま</div>
-        <div style="font-size:14px; color:#888; line-height:1.8;">▶ 後半生：${sm.juuniDay.ex.split("。")[0]}（${sm.juuniDay.n}・${sm.juuniDay.e}点）</div>
-      </div>
+      <br><strong style="color:var(--gold)">行動パターンの核（中心星＝${sm.stars.center}）</strong>: ${sanmeiPosition(sm, "center")}。
+      <br><strong style="color:var(--gold)">後天運</strong>　${sanmeiNowText(d, sm)}</p>
     </div>
-
+    <div class="section-title">後天運 — 10年と1年のめぐり</div>
+    ${sanmeiTimelineHtml(d, sm)}
     <div class="section-title">三柱 — 人生の3つの時間軸</div>
     <div class="note" style="margin-bottom:12px;">算命学では生年月日を3つの柱で読みます。年柱＝親や社会から受け継いだもの、月柱＝仕事や社会での自分、日柱＝本当の自分。</div>
     <div class="pillars" style="grid-template-columns:repeat(3,1fr);">
@@ -5591,27 +5624,27 @@ function renderSanmei(){
         <div class="stem" style="color:${EL_COLOR[STEM_EL[STEMS.indexOf(d.year.stem)]]}">${d.year.stem}${d.year.branch}</div>
         <div class="sub">${STEM_EL[STEMS.indexOf(d.year.stem)]}の${d.year.stem} ＋ ${BRANCH_EL[BRANCHES.indexOf(d.year.branch)]}の${d.year.branch}</div>
         <div style="font-size:13px; color:var(--muted); margin-top:6px; padding-top:6px; border-top:1px solid var(--border);">蔵干 ${(ZOUKAN[d.year.branch]||[]).map((s,i) => '<span style="color:'+EL_COLOR[STEM_EL[STEMS.indexOf(s)]]+'; margin-right:4px;">'+s+'<span style="font-size:11px; color:var(--muted);">'+STEM_EL[STEMS.indexOf(s)]+'</span></span>').join("")}</div>
-        <div class="ten" style="color:var(--muted); border:none; padding:0; margin-top:8px; font-size:15px; line-height:1.7">${pillarMeaning("year", d)}</div>
+        <div class="ten" style="color:var(--muted); border:none; padding:0; margin-top:8px; font-size:15px; line-height:1.7">${"北の" + sm.stars.north + "は「" + sanmeiPosition(sm, "north") + "」と読みます。"}</div>
       </div>
       <div class="pillar">
         <div class="plabel">月柱 — 仕事・社会</div>
         <div class="stem" style="color:${EL_COLOR[STEM_EL[STEMS.indexOf(d.month.stem)]]}">${d.month.stem}${d.month.branch}</div>
         <div class="sub">${STEM_EL[STEMS.indexOf(d.month.stem)]}の${d.month.stem} ＋ ${BRANCH_EL[BRANCHES.indexOf(d.month.branch)]}の${d.month.branch}</div>
         <div style="font-size:13px; color:var(--muted); margin-top:6px; padding-top:6px; border-top:1px solid var(--border);">蔵干 ${(ZOUKAN[d.month.branch]||[]).map((s,i) => '<span style="color:'+EL_COLOR[STEM_EL[STEMS.indexOf(s)]]+'; margin-right:4px;">'+s+'<span style="font-size:11px; color:var(--muted);">'+STEM_EL[STEMS.indexOf(s)]+'</span></span>').join("")}</div>
-        <div class="ten" style="color:var(--muted); border:none; padding:0; margin-top:8px; font-size:15px; line-height:1.7">${pillarMeaning("month", d)}</div>
+        <div class="ten" style="color:var(--muted); border:none; padding:0; margin-top:8px; font-size:15px; line-height:1.7">${"南の" + sm.stars.south + "は「" + sanmeiPosition(sm, "south") + "」と読みます。"}</div>
       </div>
       <div class="pillar main">
         <div class="plabel">日柱 — 本当の自分</div>
         <div class="stem" style="color:var(--gold)">${sm.day.stem}${sm.day.branch}</div>
         <div class="sub">${STEM_EL[STEMS.indexOf(sm.day.stem)]}の${sm.day.stem}（日主）＋ ${BRANCH_EL[BRANCHES.indexOf(sm.day.branch)]}の${sm.day.branch}</div>
         <div style="font-size:13px; color:var(--muted); margin-top:6px; padding-top:6px; border-top:1px solid var(--border);">蔵干 ${(ZOUKAN[sm.day.branch]||[]).map((s,i) => '<span style="color:'+EL_COLOR[STEM_EL[STEMS.indexOf(s)]]+'; margin-right:4px;">'+s+'<span style="font-size:11px; color:var(--muted);">'+STEM_EL[STEMS.indexOf(s)]+'</span></span>').join("")}</div>
-        <div class="ten" style="color:var(--gold); border:none; padding:0; margin-top:8px; font-size:15px; line-height:1.7">自分自身の星 — ${sm.stars.center}（中心星）。${pillarMeaning("day", d)}</div>
+        <div class="ten" style="color:var(--gold); border:none; padding:0; margin-top:8px; font-size:15px; line-height:1.7">算命学の星を算出する基準は日干「${sm.day.stem}」です。</div>
       </div>
     </div>
     ${d.lateZi && d.day.stem + d.day.branch !== sm.day.stem + sm.day.branch ? `<div class="note" style="margin-top:10px;">※ 23時台の生まれです。算命学は生まれた時刻を使わないので、日柱は生まれた日付どおりの${sm.day.stem}${sm.day.branch}で出しています。四柱推命タブは23時で日を切り替える流派なので、日柱が${d.day.stem}${d.day.branch}になっています。</div>` : ""}
 
-    <div class="section-title">人体星図 — 9つの星が示すあなたの全体像</div>
-    <div class="note" style="margin-bottom:12px;">中央が自分の本質（十大主星）。上下左右は人生の場面ごとの顔。四隅は人生の時期ごとのエネルギー（十二大従星）。高尾式の出し方で、北＝年干・南＝月干・東＝年支・中央＝月支・西＝日支。支は節入りから${sm.days}日目の蔵干（年支${sm.zokan.year}・月支${sm.zokan.month}・日支${sm.zokan.day}）を使う。</div>
+    <div class="section-title">人体星図 — 五つの主星と三つの従星</div>
+    <div class="note" style="margin-bottom:12px;">中央が自分の本質（十大主星）。上下左右は人生の場面ごとの顔。左肩と両足は人生の時期ごとのテーマ（十二大従星）。高尾式の出し方で、北＝年干・南＝月干・東＝年支・中央＝月支・西＝日支。支は節入りから${sm.days}日目の蔵干（年支${sm.zokan.year}・月支${sm.zokan.month}・日支${sm.zokan.day}）を使う。</div>
     <div class="jintai">
       <div class="cell body-cell">
         <svg viewBox="0 0 80 140" width="60" style="opacity:0.3; margin-bottom:4px;">
@@ -5630,9 +5663,9 @@ function renderSanmei(){
       </div>
       <div class="cell">
         <div class="pos-type">第四命星</div>
-        <div class="pos-label">頭 — 親・目上</div>
+        <div class="pos-label">北（頭）— 親・目上</div>
         <div class="star-name">${sm.stars.north}</div>
-        <div class="star-sub">${JUSSHU_EXPL[sm.stars.north].split("。")[0]}。</div>
+        <div class="star-sub">${sanmeiPosition(sm, "north")}。</div>
       </div>
       <div class="cell juuni">
         <div class="pos-type">第三従星</div>
@@ -5643,21 +5676,21 @@ function renderSanmei(){
       </div>
       <div class="cell">
         <div class="pos-type">第一命星</div>
-        <div class="pos-label">右手 — 配偶者・パートナー</div>
+        <div class="pos-label">西（右手）— パートナー</div>
         <div class="star-name">${sm.stars.west}</div>
-        <div class="star-sub">${JUSSHU_EXPL[sm.stars.west].split("。")[0]}。</div>
+        <div class="star-sub">${sanmeiPosition(sm, "west")}。</div>
       </div>
       <div class="cell center">
         <div class="pos-type">中心星</div>
-        <div class="pos-label">胸 — 自分自身</div>
+        <div class="pos-label">中央（胸）— 自分自身</div>
         <div class="star-name">${sm.stars.center}</div>
-        <div class="star-sub">${JUSSHU_EXPL[sm.stars.center].split("。")[0]}。</div>
+        <div class="star-sub">${sanmeiPosition(sm, "center")}。</div>
       </div>
       <div class="cell">
         <div class="pos-type">第三命星</div>
-        <div class="pos-label">左手 — 兄弟姉妹・友人</div>
+        <div class="pos-label">東（左手）— 社会・友人</div>
         <div class="star-name">${sm.stars.east}</div>
-        <div class="star-sub">${JUSSHU_EXPL[sm.stars.east].split("。")[0]}。</div>
+        <div class="star-sub">${sanmeiPosition(sm, "east")}。</div>
       </div>
       <div class="cell juuni">
         <div class="pos-type">第一従星</div>
@@ -5668,9 +5701,9 @@ function renderSanmei(){
       </div>
       <div class="cell">
         <div class="pos-type">第二命星</div>
-        <div class="pos-label">腹 — 子供・部下</div>
+        <div class="pos-label">南（腹）— 後輩・伝達</div>
         <div class="star-name">${sm.stars.south}</div>
-        <div class="star-sub">${JUSSHU_EXPL[sm.stars.south].split("。")[0]}。</div>
+        <div class="star-sub">${sanmeiPosition(sm, "south")}。</div>
       </div>
       <div class="cell juuni">
         <div class="pos-type">第二従星</div>
@@ -5681,47 +5714,11 @@ function renderSanmei(){
       </div>
     </div>
     <div class="card hi">
-      <h3>エネルギーの全体像 — ${totalEnergy >= 28 ? "王者のエネルギー" : totalEnergy >= 20 ? "人より多くのことを動かせる人" : totalEnergy >= 12 ? "バランスの取れた人" : "少ない燃料で遠くまで行ける人"}</h3>
-      <p>${totalEnergy >= 28 ? "エネルギーが非常に強く、大きな組織や事業を動かす力がある。ただし使いこなせないと自分自身が振り回される。" : totalEnergy >= 20 ? "普通の人より多くのことを同時にこなせるエネルギーがある。行動力と影響力が強く、周囲を巻き込む力がある。ただし「やりすぎ」に注意。体が追いつかなくなる前に意識的に休む必要がある。" : totalEnergy >= 12 ? "エネルギーのバランスが取れている。無理なく自分のペースで進める。" : "少ないエネルギーを効率的に使うタイプ。瞬発力で勝負し、長期戦は避ける方が合う。"}
-      <br><br><span style="color:#6a6050">合計${totalEnergy}/36点。5つの十大主星のうち<strong style="color:var(--gold)">${dominant[0]}</strong>${dominant[1]>1?`が${dominant[1]}箇所で最も強く出ている`:"が中心"}＝${JUSSHU_EXPL[dominant[0]].split("。")[0]}。この星の性質があなたの行動パターンの基調になっている。</span></p>
-    </div>
-
-    <div class="section-title">十大主星の解説</div>
-    <div class="two-col">
-      ${[...new Set(allStars)].map(s => `<div class="mini">
-        <div class="tag">${s}</div>
-        <div class="body">${JUSSHU_EXPL[s]}</div>
-      </div>`).join("")}
-    </div>
-    <div class="pillars" style="grid-template-columns:repeat(3,1fr);">
-      <div class="pillar">
-        <div class="plabel">前半生</div>
-        <div class="stem" style="font-size:22px; color:${energyColor(sm.juuniYear.e)}">${sm.juuniYear.n}</div>
-        <div class="sub" style="font-size:14px; margin:6px 0;">${sm.juuniYear.e} / 12 点</div>
-        <div class="ten" style="color:${energyColor(sm.juuniYear.e)}; line-height:1.6">${sm.juuniYear.ex}</div>
-      </div>
-      <div class="pillar main">
-        <div class="plabel">中盤</div>
-        <div class="stem" style="font-size:22px; color:${energyColor(sm.juuniMonth.e)}">${sm.juuniMonth.n}</div>
-        <div class="sub" style="font-size:14px; margin:6px 0;">${sm.juuniMonth.e} / 12 点</div>
-        <div class="ten" style="color:var(--gold); line-height:1.6">${sm.juuniMonth.ex}</div>
-      </div>
-      <div class="pillar">
-        <div class="plabel">後半生</div>
-        <div class="stem" style="font-size:22px; color:${energyColor(sm.juuniDay.e)}">${sm.juuniDay.n}</div>
-        <div class="sub" style="font-size:14px; margin:6px 0;">${sm.juuniDay.e} / 12 点</div>
-        <div class="ten" style="color:${energyColor(sm.juuniDay.e)}; line-height:1.6">${sm.juuniDay.ex}</div>
-      </div>
-    </div>
-    <div class="card hi">
       <h3>人生のエネルギー曲線</h3>
-      <p>${sm.juuniYear.n}（${sm.juuniYear.e}点）→ ${sm.juuniMonth.n}（${sm.juuniMonth.e}点）→ ${sm.juuniDay.n}（${sm.juuniDay.e}点）。<br><br>
-      ${sm.juuniYear.e > sm.juuniDay.e ? "前半生にエネルギーが集中し、後半は省エネモードに移行する人生曲線。若いうちに大きなことを仕掛け、後半は蓄積を活かす生き方が合う。" : sm.juuniYear.e < sm.juuniDay.e ? "後半生に向けてエネルギーが上がっていく大器晩成型。若い頃は「まだ本気出してない」感覚があるかもしれないが、それは正しい。本番はこれから。" : "生涯を通じて安定したエネルギーで歩む。急な上昇も急な下降もなく、マイペースで着実に進む。"}</p>
+      <p>${sanmeiPhases(sm)}</p>
+      <p>点数は十二大従星に付いた伝統的な値です。初年期には「${sm.juuniYear.ex.slice(0,-1)}」、中年期には「${sm.juuniMonth.ex.slice(0,-1)}」、晩年期には「${sm.juuniDay.ex.slice(0,-1)}」ことをテーマとして読みます。</p>
     </div>
-
-    <div class="section-title">天中殺 — あなたの「枠が外れる」領域</div>
-    <div class="note" style="margin-bottom:12px;">天中殺は「不運の時期」ではありません。人生のある領域の「守り」が薄い代わりに、その領域で既存の枠を超える力を持つという意味です。12年に2年の周期で巡ってきます。</div>
-
+    <div class="section-title">天中殺 — 日柱の旬を確認する</div>
     <div class="tenchu-box">
       <div class="tenchu-type">${sm.tenchuType.name}</div>
       <div class="tenchu-desc">${sm.tenchuType.desc}</div>
@@ -5730,87 +5727,14 @@ function renderSanmei(){
     <div class="card" style="margin-top:16px; margin-bottom:16px;">
       <h3>なぜ「${BRANCHES[sm.k1]}${BRANCHES[sm.k2]}」が空になるのか</h3>
       <p style="font-size:15px; color:var(--muted); margin-bottom:12px;">十干（10個）を十二支（12個）に順番に配ると、<strong>2つの支に干が行き渡らない</strong>。その空白があなたの天中殺です。</p>
-      <div style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; font-size:14px; text-align:center;">
-          <tr>
-            ${(() => {
-              const sIdx = STEMS.indexOf(sm.day.stem);
-              const bIdx = BRANCHES.indexOf(sm.day.branch);
-              const junStart = (bIdx - sIdx + 12) % 12;
-              const baseYear = d.y;
-              let html = '<td style="padding:6px 4px; color:var(--muted); font-size:13px;">十二支</td>';
-              for (let i = 0; i < 12; i++) {
-                const bi = (junStart + i) % 12;
-                const isEmpty = i >= 10;
-                // この支が直近で巡る西暦を算出
-                const refYear = (() => {
-                  for (let y = baseYear - 6; y <= baseYear + 12; y++) {
-                    if (((y - 1984) % 12 + 12) % 12 === bi) return y;
-                  }
-                  return null;
-                })();
-                const yearLabel = refYear ? '<br><span style="font-size:11px; color:#a09888;">' + refYear + '年</span>' : '';
-                html += '<td style="padding:6px 4px; border:1px solid var(--border);' +
-                  (isEmpty ? ' background:#fdf0e0; color:var(--gold); font-weight:bold;' : '') +
-                  '">' + BRANCHES[bi] + yearLabel + '</td>';
-              }
-              return html;
-            })()}
-          </tr>
-          <tr>
-            ${(() => {
-              const sIdx = STEMS.indexOf(sm.day.stem);
-              const bIdx = BRANCHES.indexOf(sm.day.branch);
-              const junStart = (bIdx - sIdx + 12) % 12;
-              const junStemStart = (sIdx - bIdx + 10) % 10;
-              let html = '<td style="padding:6px 4px; color:var(--muted); font-size:13px;">十干</td>';
-              for (let i = 0; i < 12; i++) {
-                const isEmpty = i >= 10;
-                if (isEmpty) {
-                  html += '<td style="padding:6px 4px; border:1px solid var(--border); background:#fdf0e0; color:var(--gold); font-weight:bold;">空</td>';
-                } else {
-                  const si = (junStemStart + i) % 10;
-                  const isMine = (junStemStart + i) % 10 === sIdx && (junStart + i) % 12 === bIdx;
-                  html += '<td style="padding:6px 4px; border:1px solid var(--border);' +
-                    (isMine ? ' background:var(--hi); font-weight:bold; color:var(--gold);' : '') +
-                    '">' + STEMS[si] + '</td>';
-                }
-              }
-              return html;
-            })()}
-          </tr>
-        </table>
-      </div>
-      <p style="font-size:14px; color:var(--muted); margin-top:8px;">ゴールド背景＝あなたの日柱（${sm.day.stem}${sm.day.branch}）。右端の「空」＝干が届かない2支＝<strong style="color:var(--gold)">${BRANCHES[sm.k1]}・${BRANCHES[sm.k2]}</strong>（天中殺）。</p>
+      <div class="sanmei-scroll"><table class="sanmei-jun"><tbody><tr>
+        <th scope="row">日柱の旬</th>
+        ${sanmeiJun(sm).map(label => '<td' + (label === sm.day.stem + sm.day.branch ? ' class="natal"' : '') + '>' + label + '</td>').join("")}
+      </tr></tbody></table></div>
+      <p>日柱は<strong>${sm.day.stem}${sm.day.branch}</strong>。旬の末尾で干が届かない2支が${BRANCHES[sm.k1]}・${BRANCHES[sm.k2]}です。</p>
     </div>
 
-    <div class="card" style="margin-top:12px;">
-      <h3>天中殺が巡ってくる年（${BRANCHES[sm.k1]}年・${BRANCHES[sm.k2]}年）</h3>
-      <p>${(() => {
-        const now = new Date().getFullYear();
-        const years = [];
-        for (let y = now - 4; y <= now + 16; y++) {
-          const brIdx = ((y - 1984) % 12 + 12) % 12;
-          if (brIdx === sm.k1 || brIdx === sm.k2) years.push(y);
-        }
-        return years.map(y => {
-          const brIdx = ((y - 1984) % 12 + 12) % 12;
-          const isPast = y < now;
-          const isCurrent = y === now;
-          const style = isCurrent ? 'color:var(--gold); font-weight:bold' : isPast ? 'color:var(--muted)' : 'color:var(--text)';
-          return `<span style="${style}">${y}年（${BRANCHES[brIdx]}）${isCurrent ? " ← 今年" : ""}</span>`;
-        }).join("　");
-      })()}</p>
-      <p style="color:var(--muted); margin-top:8px;">天中殺の年は「新しいことを始める」より「準備・学び・内省」に向く時期。大きな決断（転職・結婚・起業など）は天中殺が明けてからの方が安定しやすいとされます。ただし、天中殺中に始めたことが大化けするケースもあり、一概に「やるな」ではありません。</p>
-    </div>
-
-    ${dataB ? (() => {
-      const smB = calcJintai(dataB);
-      const sameTenchu = sm.tenchuType.name === smB.tenchuType.name;
-      return ``;
-    })() : ""}
-
-    <div class="note">※ 蔵干は実装済みです（各柱の地支に含まれる隠れた干を表示＋四柱推命の五行バランスに反映）。十二支同士の関係（位相法）と日主の強弱・守護神（守護神法）は、四柱推命タブで出しています。十二大従星は、日干と支の十二運（長生・沐浴・冠帯・建禄・帝旺・衰・病・死・墓・絶・胎・養）から出しています。長生の支は甲亥・乙午・丙寅・丁酉・戊寅・己酉・庚巳・辛子・壬申・癸卯で、陽干は順行・陰干は逆行します。十二運と星は1対1で対応し（長生＝天貴星、帝旺＝天将星など）、点数は天将12点からあの世の天馳1点までです。厳密な占断は専門家にご依頼ください。</div>
+    <p class="note">参考：<a href="https://www.shugakuin.co.jp/basics/sanmeigaku_daiuntenchusatsu">朱学院「大運天中殺」</a> ／ <a href="https://www.sanmei-gaku.com/yourself#list">高尾学館「星出し・人体星図」</a></p>
     `}
   `;
 }
@@ -5985,7 +5909,7 @@ function renderNumerology(){
     const key1 = Math.min(n.lifePath, nB.lifePath) + "-" + Math.max(n.lifePath, nB.lifePath);
     const compatText = compatMap[key1] || "この組み合わせの詳細な相性は、AI鑑定で深く読み解けます。";
     return `<div class="card hi" style="margin-bottom:16px;">
-      <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+      <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
       <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
     </div>
     <div class="card" style="margin-bottom:16px;">
@@ -6262,12 +6186,12 @@ function calcPersonalityRadar(pd, smData, nuData) {
     }
     // 算命: 中央・東・南
     if(smData){
-      const smM={"貫索星":"stable","石門星":"social","鳳閣星":"creative","調舒星":"intuition","禄存星":"action","司禄星":"stable","車騎星":"action","牽牛星":"leadership","龍高星":"think","玉堂星":"think"};
+      const smM={"貫索星":"stable","石門星":"social","鳳閣星":"creative","調舒星":"intuition","禄存星":"action","司禄星":"stable","車騎星":"action","牽牛星":"stable","龍高星":"think","玉堂星":"think"};
       if(smM[smData.stars.center]) av(smM[smData.stars.center],"算命中");
       if(smData.stars.center==="石門星") av("leadership","算命石門");
-      const smE={"車騎星":"action","牽牛星":"leadership","鳳閣星":"creative","調舒星":"creative","禄存星":"social","司禄星":"nurture","貫索星":"stable","石門星":"social","龍高星":"think","玉堂星":"think"};
+      const smE={"車騎星":"action","牽牛星":"stable","鳳閣星":"creative","調舒星":"creative","禄存星":"social","司禄星":"stable","貫索星":"stable","石門星":"social","龍高星":"think","玉堂星":"think"};
       if(smE[smData.stars.east]) av(smE[smData.stars.east],"算命東");
-      const smS={"車騎星":"leadership","牽牛星":"leadership","禄存星":"nurture","司禄星":"nurture","鳳閣星":"social","調舒星":"intuition","貫索星":"action","石門星":"social","龍高星":"creative","玉堂星":"nurture"};
+      const smS={"車騎星":"leadership","牽牛星":"nurture","禄存星":"nurture","司禄星":"nurture","鳳閣星":"social","調舒星":"intuition","貫索星":"action","石門星":"social","龍高星":"creative","玉堂星":"nurture"};
       if(smS[smData.stars.south]) av(smS[smData.stars.south],"算命南");
     }
     // 数秘: LP・BD
@@ -6575,7 +6499,7 @@ function renderKyusei(){
       return sentences.slice(0, 2).join("。") + "。（" + honmeiB.name + "）";
     })();
     return `<div class="card hi" style="margin-bottom:16px;">
-      <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+      <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
       <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
     </div>
     <div class="card" style="margin-bottom:16px;">
@@ -7086,7 +7010,7 @@ function renderMaya(){
       return sentences.slice(0, 2).join("。") + "。（" + sealB.n + "・音" + mB.tone + "）";
     })();
     return `<div class="card hi" style="margin-bottom:16px;">
-      <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+      <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
       <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
     </div>
     <div class="card" style="margin-bottom:16px;">
@@ -7699,7 +7623,7 @@ function compatScore(d, db){
          : "出生時刻が不明のため、命宮の相性は未判定。総合の点には入れていない。", 1, both);
   // 算命学: 天中殺
   const tA = calcJintai(d).tenchuType.name, tB = calcJintai(db).tenchuType.name;
-  add("算命学", `${tA}×${tB}`, tA === tB ? 80 : 65, tA === tB ? "同じ天中殺。人生の課題が似ていて、深く理解し合える。" : "異なる天中殺。互いの弱点が重ならず、補い合える。");
+  add("算命学", `${tA}×${tB}`, tA === tB ? 80 : 65, tA === tB ? "同じ天中殺で、年運天中殺の年が重なります。" : "天中殺の支が異なり、それぞれ別の年に巡ります。");
   // 数秘術: ライフパスの差
   const lA = calcNumerology(d.y, d.m, d.d).lifePath, lB = calcNumerology(db.y, db.m, db.d).lifePath, ld = Math.abs(lA - lB);
   const lp = ld === 0 ? [75, `同じLP${lA}。価値観が近い。`] : ld <= 3 ? [80, `LP${lA}とLP${lB}は補い合う関係。`] : ld <= 5 ? [60, `LP${lA}とLP${lB}は刺激的な組み合わせ。`] : [65, `LP${lA}とLP${lB}の組み合わせ。`];
@@ -7742,7 +7666,7 @@ function renderShukuyo(){
       return sentences.slice(0, 2).join("。") + "。（" + shukuB.n + "）";
     })();
     return `<div class="card hi" style="margin-bottom:16px;">
-      <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+      <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
       <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
     </div>
     <div class="card" style="margin-bottom:16px;">
@@ -8349,7 +8273,7 @@ function renderJyotish(){
       return (sentences.slice(0, 2).join("。") || moonRashiB.jp) + "。（月のラーシ: " + moonRashiB.jp + "）";
     })();
     return `<div class="card hi" style="margin-bottom:16px;">
-      <h3 style="font-size:20px; margin-bottom:12px;">お相手はこういう人</h3>
+      <h3 style="font-size:20px; margin-bottom:12px;">お相手の中心星と天中殺</h3>
       <p style="font-size:16px; line-height:1.9;">${partnerDesc}</p>
     </div>
     <div class="card" style="margin-bottom:16px;">
@@ -8820,8 +8744,6 @@ function renderConsult(){
   // 恋愛カテゴリ
   // ════════════════════════════════════════
   if (consultCategory === "love") {
-  const sm_tenchu = sm.tenchuType.name;
-  const TENCHU_LOVE = {"子丑天中殺":"家庭運に波がある。身近な家族との距離の取り方が課題になりやすいとされる。パートナー選びは慎重に。","寅卯天中殺":"社会的な枠の外で出会いやすい。職場恋愛より趣味や旅先での出会いに縁がある。","辰巳天中殺":"理想が高く、現実の相手に満足しにくい。完璧を求めすぎないことが鍵。","午未天中殺":"精神的な繋がりを重視するあまり、現実的な条件を見落としがち。地に足をつけた恋愛を。","申酉天中殺":"行動力はあるが、衝動的な恋愛に注意。じっくり相手を見極める時間を持つこと。","戌亥天中殺":"おおらかで人に好かれるが、八方美人になりやすい。本命を一人に絞る決断力が課題。"};
   let timingMessages = [];
   if (currentDayunTen) {
     const loveTenGods = {"正財": d.sex==="M" ? "正財は男性にとって妻・パートナーの星。今の大運は恋愛や関係の見直しに目が向きやすい時期とされる。" : "正財の大運は安定した関係を築きやすい時期。堅実な出会いに恵まれる。","偏財": d.sex==="M" ? "偏財は男性にとって恋人・愛人の星。出会いが増える時期。複数の選択肢が現れやすい。" : "偏財の大運は人脈が広がり、出会いの機会が増える時期。","正官": d.sex==="F" ? "正官は女性にとって夫・パートナーの星。今の大運は恋愛や関係の見直しに目が向きやすい時期とされる。" : "正官の大運は社会的な責任が増す時期。仕事を通じた出会いに縁がある。","偏官": d.sex==="F" ? "偏官は女性にとって恋人の星。情熱的な出会いがある時期。ただし衝動的にならないよう注意。" : "偏官の大運は行動力が増す時期。積極的にアプローチできる。","比肩":"自分磨きの時期。恋愛より自己成長に意識が向きやすい。","劫財":"競争や刺激が増す時期。恋愛でもライバルが現れやすい。","食神":"楽しみや創造性が増す時期。自然体でいることが最大の魅力になる。","傷官":"感受性が鋭くなる時期。理想が高くなりがち。","偏印":"内面の変化が大きい時期。恋愛より精神的な成長に意識が向きやすい。","正印":"学びと成長の時期。知的な出会いに恵まれる。"};
@@ -8899,7 +8821,6 @@ function renderConsult(){
       <h3 style="font-size:16px; margin-bottom:8px;">恋愛で気をつけたいこと</h3>
       <p style="font-size:16px; line-height:1.8;">
         ${wxZeroMessages.length > 0 ? wxZeroMessages.map(w => w.msg).join(" ") : ""}
-        ${TENCHU_LOVE[sm_tenchu] ? TENCHU_LOVE[sm_tenchu] : ""}
         ${saturnVenusAspect ? saturnVenusAspect.desc.split("。")[0]+"。" : ""}
       </p>
       <p style="font-size:16px; line-height:1.8; margin-top:12px; padding-top:10px; border-top:1px solid var(--border); color:var(--gold); font-weight:700;">
@@ -8958,8 +8879,8 @@ function renderConsult(){
           <p>${shuku.desc}</p>
         </div>
         <div class="card" style="margin-bottom:12px;">
-          <h3 style="font-size:14px; color:var(--muted);">${sm_tenchu}</h3>
-          <p>${TENCHU_LOVE[sm_tenchu] || ""}</p>
+          <h3 style="font-size:14px; color:var(--muted);">人体星図の西　${sm.stars.west}</h3>
+          <p>${sanmeiPosition(sm, "west")}。</p>
         </div>
         ${timingMessages.map(t => `<div class="card" style="margin-bottom:12px;">
           <h3 style="font-size:14px; color:var(--muted);">${t.source}</h3>
@@ -9199,7 +9120,7 @@ function renderConsult(){
       "禄存星":"奉仕・人脈。営業・サービス業・福祉。人に喜ばれることがモチベーション。",
       "司禄星":"堅実・管理。経理・事務・公務員。安定した環境でコツコツ積み上げる。",
       "車騎星":"行動・スピード。営業・スポーツ・軍人。体を動かす仕事が合う。",
-      "牽牛星":"責任・名誉。管理職・公務員・大企業。社会的に認められる仕事を求める。",
+      "牽牛星":"役割や約束に責任を持つ。仕事の読みでは何を任されているかに着目する。",
       "龍高星":"冒険・改革。海外・IT・コンサルタント。型にはまらない仕事が合う。",
       "玉堂星":"学問・教育。教師・研究者・ライター。知識を深め伝える仕事。",
     };
@@ -9235,20 +9156,11 @@ function renderConsult(){
       "禄存星":"面倒見が良く、後輩の育成が上手い。サービス精神が強く、顧客対応で評価される。",
       "司禄星":"コツコツ型。経理・事務・管理部門で信頼される。ミスが少なく、安定した仕事ぶり。",
       "車騎星":"行動力で勝負。営業・現場・プロジェクト推進で力を発揮する。デスクワークは苦手。",
-      "牽牛星":"責任感が強く、管理職に向いている。組織のルールを守り、部下を統率する力がある。",
+      "牽牛星":"組織で引き受けた役割に責任を持つ。",
       "龍高星":"新規事業・海外部門・R&Dで力を発揮する。既存のやり方に縛られない発想が武器。",
       "玉堂星":"社内の知恵袋。研修・教育・マニュアル作成で力を発揮する。後輩から慕われる。",
     };
 
-    // 独立・副業の形
-    const TENCHU_INDEP = {
-      "子丑天中殺":"家庭と仕事のバランスが課題。在宅ワークやフレックスなど、家庭と両立できる形が合う。",
-      "寅卯天中殺":"組織の枠が外れやすい。フリーランスや起業に向いている。社外の人脈が武器になる。",
-      "辰巳天中殺":"理想を形にする力がある。ただし完璧を求めすぎて動けなくなることも。まず小さく始めること。",
-      "午未天中殺":"精神的な仕事に縁がある。カウンセラー・コーチ・教育者として独立する形が合う。",
-      "申酉天中殺":"行動力を活かした独立が合う。ただし衝動的な起業は危険。1年は準備期間を取ること。",
-      "戌亥天中殺":"人脈が広く、紹介で仕事が来るタイプ。コミュニティ運営やプラットフォーム型が合う。",
-    };
 
     html += `
     <div class="section-title">あなたの仕事・適職</div>
@@ -9270,11 +9182,7 @@ function renderConsult(){
         <div style="font-size:14px; color:var(--gold); font-weight:700; margin-bottom:4px;">会社員なら</div>
         <p style="font-size:16px; line-height:1.8;">
           ${STAR_ORG[sm.stars.center] || ""}
-          ${(() => {
-            const northStar = sm.stars.north;
-            const NORTH_BOSS = {"貫索星":"上司には自分のやり方を認めてもらう必要がある。放任型の上司と相性が良い。","石門星":"上司との関係は良好。社内の人間関係を上手く使える。","鳳閣星":"上司との関係は楽しさベース。堅苦しい上司とは合わない。","調舒星":"上司の期待に敏感。プレッシャーを感じやすいが、認められると大きく伸びる。","禄存星":"上司に尽くすタイプ。ただし報われないと不満が溜まる。","司禄星":"上司の指示に忠実。安定した評価を得やすい。","車騎星":"上司と衝突しやすい。自分の裁量が確保できるポジションが必要。","牽牛星":"上司からの信頼が厚い。責任あるポジションを任される。","龍高星":"上司の枠に収まらない。理解ある上司に恵まれるかが鍵。","玉堂星":"上司から学ぶ姿勢がある。師弟関係のような上下関係が合う。"};
-            return NORTH_BOSS[northStar] ? " " + NORTH_BOSS[northStar] : "";
-          })()}
+          ${sanmeiPosition(sm, "north")}。
         </p>
         <p style="font-size:13px; color:var(--muted); margin-top:4px;">中心星（${sm.stars.center}）・北（${sm.stars.north}）</p>
       </div>
@@ -9282,10 +9190,10 @@ function renderConsult(){
       <div style="padding-top:12px; border-top:1px solid var(--border);">
         <div style="font-size:14px; color:var(--gold); font-weight:700; margin-bottom:4px;">独立・副業なら</div>
         <p style="font-size:16px; line-height:1.8;">
-          ${TENCHU_INDEP[sm.tenchuType.name] || ""}
+          社会との関わりを示す東の${sm.stars.east}は、「${sanmeiPosition(sm, "east")}」と読みます。
           ${planetInSign("太陽", sunSign.n).split("。")[0]}。この本質を活かせる形で独立すると力を発揮する。
         </p>
-        <p style="font-size:13px; color:var(--muted); margin-top:4px;">${sm.tenchuType.name}・太陽${sunSign.n}</p>
+        <p style="font-size:13px; color:var(--muted); margin-top:4px;">東（${sm.stars.east}）・太陽${sunSign.n}</p>
       </div>
     </div>
 
@@ -9799,7 +9707,7 @@ function renderConsult(){
         <summary style="padding:14px 16px; cursor:pointer; font-size:16px; color:var(--gold); font-weight:700; list-style:none;">信頼できるか・一緒にいて消耗するか ▼</summary>
         <div style="padding:4px 16px 16px;">
           <div class="card" style="margin-top:8px;">
-            <p style="font-size:16px; line-height:1.9;"><strong style="color:var(--gold);">信頼度：</strong>${tenchuSame?"同じ天中殺。人生の課題が似ていて、深く理解し合える信頼関係を築きやすい。":totalScore>=75?"相性が良く、信頼関係を築きやすい。":"価値観の違いがあるが、それが仕事では強みになることも。"}</p>
+            <p style="font-size:16px; line-height:1.9;"><strong style="color:var(--gold);">信頼度：</strong>${tenchuSame?"年運天中殺はお二人に同じ年に巡ります。":totalScore>=75?"相性が良く、信頼関係を築きやすい。":"価値観の違いがあるが、それが仕事では強みになることも。"}</p>
             <p style="font-size:15px; color:#6a6050; margin-top:10px; line-height:1.8;"><strong style="color:var(--gold);">一緒にいると：</strong>${shukuPair==="栄親"?"互いに活力が出やすい組み合わせ。プロジェクトを一緒に進めると成果につながりやすい。":shukuPair==="安壊"?"刺激的だが消耗することも。適度な距離感を保つことが大切。":shukuPair==="友衰"?"穏やかで居心地の良い組み合わせ。長期的な協力関係に向く。":"互いの強みを活かせれば良いチームになれる。"}</p>
             <p style="font-size:15px; color:#6a6050; margin-top:10px; line-height:1.8;"><strong style="color:var(--gold);">ビジネス相性：</strong>${isAgenB2?"あなたが相手を育てる関係。メンター・リーダーとして機能しやすい。":isBgenA2?"相手があなたを育てる関係。相手から学ぶことが多い。":isSameEl?"同じ五行。同じ方向を向いて動きやすい。":"異なる五行。役割分担が明確になると最強のチームになれる。"}</p>
           </div>
@@ -9994,35 +9902,7 @@ function renderConsult(){
         '</div>' +
         // 矛盾の一言は冒頭「要するにあなたは」ブロックで既に表示済みのため、ここでの重複表示（personalityText）は削除
         '<div style="font-size:15px; color:#6a6050; line-height:1.7; max-width:1040px; margin:14px auto 0; padding-top:14px; border-top:1px solid rgba(139,105,20,0.2);">'+timingText+'</div>' +
-        (() => {
-          // エネルギー分布（算命十二大従星）。開花時期の判定はM1（早咲き/晩成）を唯一の正とし、
-          // ここはエネルギー量の重心（前半優位/後半優位/山型/フラット）のみを示す。両者をM1と組み合わせて統合説明する。
-          const eY = sm.juuniYear?.e || 0;
-          const eM = sm.juuniMonth?.e || 0;
-          const eD = sm.juuniDay?.e || 0;
-          const eMax = Math.max(eY, eM, eD);
-          const eMaxCount = [eY, eM, eD].filter(v => v === eMax).length;
-          let eType;
-          if (eMaxCount > 1) eType = "フラット";
-          else if (eY === eMax) eType = "前半優位";
-          else if (eD === eMax) eType = "後半優位";
-          else eType = "山型";
-          const bloom = (tj.m1 && tj.m1.winner === '晩成') ? '晩成' : '早咲き';
-          const eDescMap = {
-            "前半優位_晩成": "燃料は若い頃に多く、精度は歳とともに上がるタイプ。前半に蓄えた経験が、後半に形になる。",
-            "前半優位_早咲き": "若いうちに動き、若いうちに実る先行型。後半は蓄えた知恵で影響を与える。",
-            "後半優位_晩成": "じっくり力を蓄え、人生の後半でエネルギーも成果も花開く。",
-            "後半優位_早咲き": "早くから評価されるが、本当の底力が出るのは後半。二度咲きのタイプ。",
-            "山型_晩成": "壮年期にエネルギーの山がある。その勢いで築いたものが、後半に実る。",
-            "山型_早咲き": "早くから評価され、壮年期に最盛期を迎えるタイプ。",
-            "フラット_晩成": "エネルギーは生涯安定。積み重ねが後半に実る。",
-            "フラット_早咲き": "エネルギーは生涯安定。早くから力を発揮できる。",
-          };
-          const eDesc = eDescMap[eType + "_" + bloom] || "";
-          return '<div style="max-width:1040px; margin:14px auto 0; padding-top:12px; border-top:1px solid rgba(139,105,20,0.2); font-size:13px; color:var(--muted);">' +
-            '<span style="color:var(--gold); font-weight:700;">⚡ エネルギー分布：'+eType+'</span>（青年'+eY+' → 壮年'+eM+' → 晩年'+eD+'）' +
-            '<div style="font-size:13px; color:#6a6050; margin-top:4px;">'+eDesc+'</div></div>';
-        })() +
+        '<div class="note">算命学の十二大従星　'+sanmeiPhases(sm)+'</div>' +
         '<div style="max-width:1040px; margin:10px auto 0; font-size:12px; color:var(--muted);">タイプコード: '+tj.key.replace("狭い","深い")+'</div>' +
         // 物語・苦悩・処方箋（レベル1テキスト）
         (typeInfo.story ? '<div style="max-width:1040px; margin:20px auto 0; padding-top:14px; border-top:1px solid rgba(139,105,20,0.2); text-align:left;">' +
@@ -10093,13 +9973,12 @@ function renderConsult(){
 
           // 解釈テキスト生成
           const elMeaning = {火:"情熱的で行動的",土:"安定感があり堅実",風:"知的で社交的",水:"感受性が豊かで共感力が高い"};
-          const smStarMeaning = {"貫索星":"自分の信念を貫く","石門星":"人と協力して動く","鳳閣星":"楽しみながら表現する","調舒星":"繊細に感じ取る","禄存星":"人を惹きつける魅力","司禄星":"コツコツ蓄える","車騎星":"即行動する突破力","牽牛星":"責任感で人を率いる","龍高星":"未知を探求する","玉堂星":"知識を深く学ぶ"};
           const zwStarWork = {"紫微":"統率力で組織を動かす","天機":"知恵と変化で道を切り拓く","太陽":"社会に広く影響を与える","武曲":"目標を形にする実行力","天同":"人を和ませ調和を作る","廉貞":"情熱を注いで極める","天府":"安定した基盤を築く","太陰":"静かに深く影響を与える","貪狼":"多方面に才能を発揮する","巨門":"言葉で人を動かす","天相":"人と人を繋ぐ","天梁":"知恵で人を導く","七殺":"独自の道を切り拓く","破軍":"ゼロから創り出す"};
           const moonElMeaning = {火:"感情が激しく、直感で動く",土:"感情は安定しているが、変化を嫌う",風:"感情を言語化でき、客観的に自分を見る",水:"感情が深く、人の気持ちに敏感"};
           const wxMissingMeaning = {火:"情熱を表に出すのが苦手。内側では燃えているのに、外からは冷静に見える",土:"安定を築くのが苦手。変化は得意だが、一箇所に留まりにくい",木:"成長や柔軟性が課題。決めたことを変えにくい",金:"決断力が弱め。優しいが、切り捨てるべき時に切れない",水:"柔軟性が足りない。論理は強いが、流れに身を任せるのが苦手"};
 
           const sunInterp = `社会的な場面では「${elMeaning[sunSign2.e]||""}」という顔を見せます（第一印象そのものはASC＝命盤の核が示します）。基盤にあるのは${KYUSEI_NAMES[ky3.honmei].desc.split("。")[0]}。`;
-          const socialInterp = `仕事では「${smStarMeaning[sm2.stars.east]||sm2.stars.east}」力を発揮します。${officialStars3.length>0 ? "官禄宮に"+officialStars3[0]+"があり、"+( zwStarWork[officialStars3[0]]||"独自の力を発揮する")+"配置。" : ""}`;
+          const socialInterp = `仕事では「${sanmeiPosition(sm2,"east")}」力を発揮します。${officialStars3.length>0 ? "官禄宮に"+officialStars3[0]+"があり、"+( zwStarWork[officialStars3[0]]||"独自の力を発揮する")+"配置。" : ""}`;
           const moonInterp = `素の自分は${moonElMeaning[moonSign2.e]||""}。${lifeStarName2 ? "命宮の"+lifeStarName2+"は「"+(zwStarWork[lifeStarName2]||"")+"」性質を表します。" : ""}`;
           const stressInterp = (() => {
             const parts = [];
@@ -11006,11 +10885,6 @@ function renderConsult(){
       }
     }
 
-    // 天中殺の年かどうか
-    const currentYearBranch = BRANCHES[((thisYear + 8) % 12)];
-    const tenchuBranch1 = BRANCHES[sm.k1];
-    const tenchuBranch2 = BRANCHES[sm.k2];
-    const isTenchuYear = currentYearBranch === tenchuBranch1 || currentYearBranch === tenchuBranch2;
 
     // 各占術の時期メッセージ
     const DASHA_MSG = {"太陽":"社会的な活動が活発になる時期。リーダーシップを発揮する。","月":"感情と内面に意識が向く時期。家庭や心の安定が重要。","火星":"行動力とエネルギーが高まる時期。競争や挑戦に向いている。","水星":"知性とコミュニケーションの時期。学び・交渉・ビジネスに向いている。","木星":"拡大と幸運の時期。成長・教育・精神的な発展。","金星":"愛と美の時期。恋愛・芸術・豊かさに恵まれる。","土星":"試練と成長の時期。忍耐が求められるが、乗り越えると大きく成長する。","ラーフ":"欲望と野心の時期。新しいことに挑戦するが、執着に注意。","ケートゥ":"手放しと内省の時期。過去の清算と精神的な成長。"};
@@ -11055,11 +10929,7 @@ function renderConsult(){
 
       <div style="margin-bottom:14px; padding-top:10px; border-top:1px solid var(--border);">
         <div style="font-size:14px; color:var(--gold); font-weight:700; margin-bottom:4px;">算命学</div>
-        <p style="font-size:16px; line-height:1.8;">${isTenchuYear ? "天中殺の年。大きな決断は避け、守りに徹する時期。新しいことを始めるより、今あるものを整理する。" : (() => {
-          const TENCHU_DECISION = {"子丑天中殺":"動いてOK。ただし家庭や身内に関わる決断は慎重に。家族の反対があっても焦らないこと。","寅卯天中殺":"動いてOK。ただし組織や社会的な枠組みの中での決断は慎重に。転職・独立は外の人脈を頼ること。","辰巳天中殺":"動いてOK。ただし理想を追いすぎる決断は危険。完璧を求めず「まず60点で動く」を意識して。","午未天中殺":"動いてOK。ただし精神的・感情的な判断に偏りやすい。数字やデータで裏付けを取ること。","申酉天中殺":"動いてOK。ただし衝動的な決断に注意。「3日待ってまだやりたかったらやる」ルールを。","戌亥天中殺":"動いてOK。ただし人に流されやすい。「自分はどうしたいか」を先に決めてから相談すること。"};
-          return TENCHU_DECISION[sm.tenchuType.name] || "動いてOK。";
-        })()}</p>
-        <p style="font-size:13px; color:var(--muted);">${sm.tenchuType.name}・${thisYear}年${isTenchuYear ? "＝天中殺年" : ""}</p>
+        <p style="font-size:16px; line-height:1.8;">${sanmeiNowText(d, sm)}</p>
       </div>
 
       <div style="margin-bottom:14px; padding-top:10px; border-top:1px solid var(--border);">
@@ -11561,9 +11431,6 @@ function buildMeibanSummary(sideKey){
   const hasTense = aspects.some(a=>a.name==="四分"||a.name==="衝");
   const aspectNote = hasTense ? "調和系と緊張系の両方あり" : "調和系（合・三分・六分）のみ。四分・衝がゼロ";
 
-  // 算命学エネルギー
-  const totalE = sm.juuniYear.e + sm.juuniMonth.e + sm.juuniDay.e;
-
   // 九星気学
   const k = calcKyusei(d.y, d.m, d);
   const honmei = KYUSEI_NAMES[k.honmei];
@@ -11582,7 +11449,6 @@ function buildMeibanSummary(sideKey){
   const nextDuTheme = nextDu ? dayunTheme(d.day.stem, nextDu.stem).split("。")[0] : "";
   const currentZwExpl = currentZwDu ? zwDuDesc(d.ziweiDistrib, currentZwDu) : "";
   const lifeStarExpl = lifeStars[0] ? zwStarExpl(lifeStars[0]).split("。")[0] : "";
-  const centerStarExpl = JUSSHU_EXPL[sm.stars.center].split("。")[0];
   const lpTitle = (NUMEROLOGY_MEANINGS[n.lifePath]||{}).title || "";
   const pyShort = {1:"始まりの年",2:"待つ年",3:"表現の年",4:"基盤の年",5:"変化の年",6:"責任の年",7:"内省の年",8:"収穫の年",9:"完成の年"};
 
@@ -11590,7 +11456,7 @@ function buildMeibanSummary(sideKey){
     `【西洋占星術】太陽${sunSign.n}（人生のテーマ）・月${moonSign.n}（素の自分）${ascSign?`・ASC${ascSign.n}（第一印象）`:""}。元素バランス：${wxStr}${zeroEl.length?`。${zeroEl.join("・")}がゼロ＝その要素が人生の課題`:""}。惑星間の角度（アスペクト）：${aspectNote}。`,
     `【四柱推命】自分自身を表す文字＝${d.day.stem}（${dayEl}の性質）。${dayThemeShort}。五行バランス：${wxStr}。${currentDu?`現在の10年運（${currentDu.startAge}〜${currentDu.endAge-1}歳）：${currentDuTheme}。`:""}${nextDu?`次の10年運（${nextDu.startAge}〜${nextDu.endAge-1}歳）：${nextDuTheme}。`:""}`,
     `【紫微斗数】命宮（性格の核）に${lifeStars.join("・")||"無主星"}${lifeStarExpl?`＝${lifeStarExpl}`:""}。${currentZwDu?`現在の10年（${currentZwDu.startAge}〜${currentZwDu.endAge-1}歳）は${currentZwDu.palaceName}がテーマ${currentZwExpl?`＝${currentZwExpl}`:""}`:""}。`,
-    `【算命学】中心星${sm.stars.center}（${centerStarExpl}）。エネルギー${totalE}/36点（${totalE>=20?"高エネルギー型":totalE>=12?"バランス型":"省エネ型"}）。天中殺＝${sm.tenchuType.name}。`,
+    `【算命学】中央の${sm.stars.center}は「${sanmeiPosition(sm,"center")}」。${sanmeiPhases(sm)}。${sm.tenchuType.name}。${sanmeiNowText(d,sm)}`,
     `【数秘術】ライフパス${n.lifePath}（${lpTitle}）。今年はパーソナルイヤー${n.personalYear}（${pyShort[n.personalYear]||""}）。`,
     `【九星気学】${honmei.name}（${honmei.desc.split("。")[0]}）。`,
     `【マヤ暦】KIN${maya.kin}・${mayaSeal.n}（${mayaSeal.desc.split("。")[0]}）・音${maya.tone}。`,
@@ -11842,13 +11708,12 @@ function generateShareImage(typeInfo, tj, highlight, callback) {
       const nu2 = calcNumerology(d.y, d.m, d.d);
       const ma3 = calcMaya(d.y, d.m, d.d);
       const elMeaning = {火:"情熱的で行動的",土:"堅実で安定",風:"知的で社交的",水:"共感的で繊細"};
-      const smStarShort = {"貫索星":"信念を貫く","石門星":"人を繋ぐ","鳳閣星":"楽しみながら表現する","調舒星":"繊細に感じ取る","禄存星":"人を惹きつける","司禄星":"コツコツ蓄える","車騎星":"即行動する突破力","牽牛星":"責任感で率いる","龍高星":"未知を探求する","玉堂星":"知識を深く学ぶ"};
       const zwStarShort = {"紫微":"統率力で動かす","天機":"知恵で切り拓く","太陽":"広く影響を与える","武曲":"目標を形にする実行力","天同":"人を和ませ調和を作る","廉貞":"情熱を注いで極める","天府":"安定した基盤を築く","太陰":"静かに深く影響する","貪狼":"多方面に才能を発揮","巨門":"言葉で人を動かす","天相":"人と人を繋ぐ","天梁":"知恵で人を導く","七殺":"独自の道を切り拓く","破軍":"ゼロから創り出す"};
       const lifeStarName2 = d.ziweiDistrib ? (d.ziweiDistrib[d.lifeIdx] || [])[0] : null;
       const talentTag = highlight && highlight.tag ? highlight.tag : "";
       return [
         {label:"表層", value: elMeaning[sunSign2.e] || sunSign2.n, detail:"（"+sunSign2.n+"）"},
-        {label:"社会", value: smStarShort[sm2.stars.east] || sm2.stars.east, detail:"（"+sm2.stars.east+"）"},
+        {label:"社会", value: sanmeiPosition(sm2,"east"), detail:"（"+sm2.stars.east+"）"},
         {label:"本能", value: lifeStarName2 ? (zwStarShort[lifeStarName2] || lifeStarName2) : moonSign2.n, detail: lifeStarName2 ? "（"+lifeStarName2+"）" : "（月"+moonSign2.n+"）"},
         {label:"才能", value: talentTag || tj.m2.label, detail:"（"+tj.m2.label+"）"},
         {label:"魂", value: MAYA_SEALS[ma3.seal].n.replace(/^(赤い|白い|青い|黄色い)/, "")+"の紋章", detail:"（"+MAYA_SEALS[ma3.seal].n+"）"},
